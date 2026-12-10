@@ -1072,6 +1072,7 @@ def populate_sqlite_pliego(
         )
 
     # 10. Archivos Adjuntos (TMEP_ARCHIVOS -> incluidos en .ushay + MD5 en zip.info)
+    used_stored_names = set()
     for adj in spec.get("archivos_adjuntos", []):
         src_file = os.path.abspath(os.path.expanduser(adj["ruta"]))
         if not os.path.isfile(src_file):
@@ -1079,8 +1080,15 @@ def populate_sqlite_pliego(
         if os.path.getsize(src_file) > 10_000_000:
             raise ValueError(f"El adjunto {src_file} supera el límite de 10 MB por archivo del SERCOP.")
         vis_name = adj.get("nombre_visible") or os.path.basename(src_file)
-        ext = os.path.splitext(vis_name)[1].lower()
-        stored_name = f"{hashlib.sha1((vis_name + str(uuid.uuid4())).encode()).hexdigest()}{ext}"
+        base_stem, ext = os.path.splitext(vis_name)
+        ext = ext.lower()
+        # MFC exige un único punto '.' y solo letras, números, espacios, '_' o '-' en el nombre visible
+        clean_stem = re.sub(r"[^A-Za-z0-9_-]+", "_", base_stem).strip("_") or "ANEXO"
+        vis_name_clean = f"{clean_stem}{ext}"
+        stored_name = f"{contra_id}-{vis_name_clean}"
+        if stored_name in used_stored_names:
+            stored_name = f"{contra_id}-{uuid.uuid4().hex[:6]}_{vis_name_clean}"
+        used_stored_names.add(stored_name)
         shutil.copy2(src_file, os.path.join(uploads_pliegos, stored_name))
         cur.execute(
             """INSERT INTO TMEP_ARCHIVOS (
@@ -1089,8 +1097,8 @@ def populate_sqlite_pliego(
             (
                 contra_id,
                 stored_name,
-                vis_name,
-                adj.get("descripcion", vis_name),
+                vis_name_clean,
+                adj.get("descripcion", vis_name_clean),
             ),
         )
 
@@ -1246,6 +1254,8 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
         total_all = 0
         subtotal_row_id = None
         subtotal_limit = None
+        allow_custom_range = bool(eval_cfg.get("permitir_rango_personalizado", False))
+        pts_otros = 0
 
         for c in criterios:
             cod = str(c["CODIGO"])
@@ -1257,19 +1267,21 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
                 pts = int(c["VALOR"] or c["MAXIMO"] or 0)
             else:
                 pts = user_scores.get(cod, defaults_by_code.get(cod, int(c["MINIMO"] or 0)))
-                # Validación estricta de rangos MINIMO / MAXIMO de valoracion.xml
-                # (ValidacionController del SERCOP solo los valida en JS web y no en PHP,
-                # pero el Portal SOCE rechaza .ushay con puntajes fuera de rango).
                 min_pts = int(c["MINIMO"]) if str(c["MINIMO"] or "").isdigit() else None
                 max_pts = int(c["MAXIMO"]) if str(c["MAXIMO"] or "").isdigit() else None
-                if min_pts is not None and pts < min_pts:
-                    raise ValueError(
-                        f"Puntaje inválido en '{c['NOMBRE']}' (código {cod}): {pts} pts es menor al mínimo permitido por SERCOP ({min_pts} pts)."
-                    )
-                if max_pts is not None and pts > max_pts:
-                    raise ValueError(
-                        f"Puntaje inválido en '{c['NOMBRE']}' (código {cod}): {pts} pts supera el máximo permitido por SERCOP ({max_pts} pts)."
-                    )
+                if not allow_custom_range:
+                    if min_pts is not None and pts < min_pts:
+                        raise ValueError(
+                            f"Puntaje inválido en '{c['NOMBRE']}' (código {cod}): {pts} pts es menor al mínimo de valoracion.xml ({min_pts} pts). "
+                            "Si cuenta con Resolución motivada bajo Art. 84 RGLOSNCP, active 'permitir_rango_personalizado': true."
+                        )
+                    if max_pts is not None and pts > max_pts:
+                        raise ValueError(
+                            f"Puntaje inválido en '{c['NOMBRE']}' (código {cod}): {pts} pts supera el máximo de valoracion.xml ({max_pts} pts). "
+                            "Si cuenta con Resolución motivada bajo Art. 84 RGLOSNCP, active 'permitir_rango_personalizado': true."
+                        )
+            if cod == "5":
+                pts_otros = pts
             msg_pliego = (
                 user_metodologia.get(cod)
                 or (c["MENSAJE_PLIEGO"] or "").strip()
@@ -1282,6 +1294,39 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
             if str(c["GRUPO"]) == "1":
                 subtotal_g1 += pts
             total_all += pts
+
+        # Poblar subtabla TMEP_VALORACION_OTR si existen subcriterios de "Otros parámetros resueltos por la entidad"
+        cur.execute("DELETE FROM TMEP_VALORACION_OTR WHERE VALORACION_ID = ?", (val["ID"],))
+        det_otros = eval_cfg.get("detalle_otros_parametros", [])
+        if pts_otros > 0 and not det_otros:
+            det_otros = [
+                {
+                    "nombre": "Parámetro adicional resuelto por la entidad contratante",
+                    "valor": pts_otros,
+                    "descripcion": user_metodologia.get("5") or default_metodologia["5"],
+                    "codigo_soce": "",
+                }
+            ]
+        if det_otros:
+            sum_otros = sum(int(x["valor"]) for x in det_otros)
+            if sum_otros != pts_otros:
+                raise ValueError(
+                    f"La suma de 'detalle_otros_parametros' ({sum_otros} pts) no coincide con 'otros_parametros' ({pts_otros} pts)."
+                )
+            for idx_o, o_it in enumerate(det_otros):
+                cur.execute(
+                    """INSERT INTO TMEP_VALORACION_OTR (
+                        VALORACION_ID, NUMERO, NOMBRE, DESCRIPCION, CODIGO_SOCE, VALOR
+                    ) VALUES (?, ?, ?, ?, ?, ?)""",
+                    (
+                        val["ID"],
+                        int(o_it.get("numero", 0)),
+                        o_it["nombre"],
+                        o_it.get("descripcion", ""),
+                        o_it.get("codigo_soce", ""),
+                        int(o_it["valor"]),
+                    ),
+                )
 
         if subtotal_row_id is not None:
             if subtotal_limit is not None and subtotal_g1 != subtotal_limit:
