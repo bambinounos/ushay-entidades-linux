@@ -1,0 +1,101 @@
+{
+  "institucion": {
+    "ruc": "1760000000001",
+    "nombre": "GOBIERNO AUTONOMO DESCENTRALIZADO MUNICIPAL DE EJEMPLO",
+    "prefijo": "GADME",
+    "provincia_cod": "17",
+    "canton_cod": "17-01",
+    "parroquia_cod": "17-01-50",
+    "provincia_nombre": "PICHINCHA",
+    "canton_nombre": "QUITO",
+    "parroquia_nombre": "CENTRO HISTORICO",
+    "calle_principal": "AV. PRINCIPAL",
+    "interseccion": "CALLE SUCRE",
+    "numero": "N10-25",
+    "referencia": "PALACIO MUNICIPAL",
+    "cedula_maxima_autoridad": "1710034065",
+    "nombre_maxima_autoridad": "ING. JUAN CARLOS PEREZ SALAZAR",
+    "cargo_maxima_autoridad": "ALCALDE DEL GAD MUNICIPAL",
+    "esigef": false
+  },
+  "proceso": {
+    "tipo_contratacion": "BIE.SIE",
+    "codigo_proceso": "SIE-GADME-2026-00001",
+    "descripcion_interna": "SUBASTA INVERSA INSUMOS Y EQUIPOS DE PROTECCIÓN PERSONAL",
+    "objeto_contratacion": "ADQUISICIÓN DE INSUMOS AGRÍCOLAS Y HERRAMIENTAS PARA VIVERO MUNICIPAL",
+    "justificacion": "Subasta Inversa Electrónica conforme al Art. 47 de la LOSNCP para bienes normalizados no catalogados.",
+    "antecedentes": "La Dirección de Gestión Ambiental requiere insumos agrícolas normalizados para la producción anual de plantas nativas.",
+    "situacion_actual": "Stock agotado en bodega municipal para la campaña de reforestación 2026.",
+    "descripcion_proceso": "Provisión de fertilizantes, sustratos y fundas de vivero puestos en bodega municipal.",
+    "tipo_bien_servicio": "NOR",
+    "plazo_ejecucion_dias": 30,
+    "inicio_plazo": "1",
+    "vigencia_oferta_dias": 90,
+    "tipo_adjudicacion": "T",
+    "variacion_puja_porcentaje": 1.0,
+    "firma_pliego": "AUT"
+  },
+  "partidas_pac": [
+    {
+      "partida": "73.08.14",
+      "cpc9": "346130911",
+      "monto_comprometido": 15000.00,
+      "valor_pac": 15000.00,
+      "descripcion_partida": "ADQUISICIÓN DE INSUMOS AGRÍCOLAS Y HERRAMIENTAS PARA VIVERO MUNICIPAL",
+      "descripcion_lote": "LOTE 1: INSUMOS Y SUSTRATOS AGRÍCOLAS NORMALIZADOS"
+    }
+  ],
+  "especificaciones_tecnicas": [
+    {
+      "cpc9": "346130911",
+      "descripcion": "FERTILIZANTE COMPLEJO NPK GRANULADO SACO 50 KG",
+      "cantidad": 120,
+      "unidad": "u",
+      "precio_unitario": 55.00,
+      "sub_items": [
+        {"caracteristica": "Fórmula nutricional", "requisito": "NPK 10-30-10 o 15-15-15 con microelementos"},
+        {"caracteristica": "Registro sanitario", "requisito": "Registro Agrocalidad vigente"},
+        {"caracteristica": "Presentación comercial", "requisito": "Saco laminado sellado de fábrica", "cantidad": 50, "unidad": "kg"},
+        {"caracteristica": "Caducidad mínima", "requisito": "Mínimo 18 meses desde la fecha de entrega"}
+      ]
+    },
+    {
+      "cpc9": "346130911",
+      "descripcion": "ABONO ORGÁNICO COMPOSTADO SACO 45 KG",
+      "cantidad": 200,
+      "unidad": "u",
+      "precio_unitario": 18.00,
+      "sub_items": [
+        {"caracteristica": "Contenido de materia orgánica", "requisito": "Mínimo 45% en base seca"},
+        {"caracteristica": "Humedad máxima", "requisito": "Máximo 25%, libre de patógenos"},
+        {"caracteristica": "Presentación comercial", "requisito": "Saco de polipropileno resistente", "cantidad": 45, "unidad": "kg"}
+      ]
+    },
+    {
+      "cpc9": "346130911",
+      "descripcion": "FUNDA DE POLIETILENO NEGRO PERFORADA PARA VIVERO 6X8 PULGADAS (PAQUETE X 1000)",
+      "cantidad": 160,
+      "unidad": "u",
+      "precio_unitario": 30.00,
+      "sub_items": [
+        {"caracteristica": "Material", "requisito": "Polietileno de baja densidad con aditivo UV"},
+        {"caracteristica": "Dimensiones y espesor", "requisito": "6 x 8 pulgadas, espesor mínimo 2 micras con fuelle y perforaciones"},
+        {"caracteristica": "Unidades por paquete", "requisito": "Empaque cerrado de 1.000 fundas", "cantidad": 1000, "unidad": "u"}
+      ]
+    }
+  ],
+  "requisitos_minimos": {
+    "experiencia": [
+      {
+        "tipo": "G",
+        "temporalidad_anios": 15,
+        "descripcion": "Provisión de insumos agropecuarios, fertilizantes, semillas o materiales agrícolas",
+        "numero_proyectos": 1,
+        "valor_monto_minimo": 1500.00,
+        "permite_alcanzar_monto": true,
+        "contratos_permitidos": 2,
+        "monto_minimo_por_contrato": 750.00
+      }
+    ]
+  }
+}

@@ -23,6 +23,7 @@ Ejecución **100% nativa en Linux (sin Wine ni máquinas virtuales)** del **Mód
   - **Cifrado Subasta Inversa (`MCRYPT_RIJNDAEL_128` CBC)** y formato `.ushay` / `pac.zip` intactos.
   - **Conexión SOAP y SFTP en vivo sobre OpenSSL 3 / TLS moderno:** Descarga partidas del PAC desde el SOCE (`swConsPAC.php`), sincroniza siglas institucionales (`swSiglasEntidad.php`), actualiza feriados nacionales (`swFeriados.php`) y verifica versiones (`sftpmfc.compraspublicas.gob.ec`).
 - **Sin bloqueo a Microsoft Edge + Arranque instantáneo (`< 40 ms`):** Funciona en **Firefox, Chrome, Chromium, Brave, Edge** e incluso sin conexión a internet.
+- **Compilador CLI Ultrarrápido para Agentes IA (`mfc-entidades compile` — Exclusivo de Linux):** Compila un expediente JSON completo (con 100+ sub-ítems técnicos atómicos, Vigencia Tecnológica, TDR, cronograma hábil y matriz sobre 100 puntos) a archivo `.ushay` + PDFs oficiales en **~5 segundos** (~220x más rápido que llenar pantallas en navegador), usando sandboxes efímeros del kernel Linux (`bubblewrap --ro-bind`) sin tocar ni bloquear tu sesión web activa en `:6012`.
 - **Corrige bug de bloqueo tras actualizar feriados:** Evita el falso error *"Se ha modificado un archivo de parametrización"* (`TMEP_CHK_ARCH`) luego de sincronizar `feriados.xml` con el SERCOP.
 - **100% Legal y Libre (`MIT`):** No redistribuye binarios ni código propietario del SERCOP; desempaqueta localmente el `.zip`/`.msi` oficial provisto por el usuario.
 
@@ -78,6 +79,7 @@ mfc-entidades start     # Inicia el servidor en segundo plano (http://localhost:
 mfc-entidades stop      # Detiene el servidor (0 MB de consumo en reposo)
 mfc-entidades restart   # Reinicia el servidor
 mfc-entidades status    # Muestra el estado del servicio systemd --user / Docker
+mfc-entidades compile   # Compila un pliego JSON -> .ushay + PDFs oficiales en ~5 segundos
 mfc-entidades backup    # Genera un respaldo .tar.gz de su base SQLite y documentos adjuntos
 mfc-entidades logs      # Muestra los logs en tiempo real de Apache y Symfony
 ```
@@ -105,9 +107,35 @@ Toda su información institucional (Datos de la Entidad, PAC, Pliegos, Ofertas c
 
 ---
 
-## Automatización de Pliegos con Playwright / Agentes IA
+## Superpoder Exclusivo en Linux: Compilador CLI + Skill para Agentes IA (`~5 segundos`)
 
-Al ejecutarse localmente en `http://localhost:6012` sobre HTML estándar sin CAPTCHAs ni restricciones de navegador y con tiempos de respuesta `< 40 ms`, puede conectar **Playwright**, **Selenium** o agentes de navegador con IA directamente a la interfaz web para automatizar la carga masiva de especificaciones técnicas, presupuestos, TDRs, cronogramas y generación de archivos `.ushay`.
+En Windows, el MFC oficial corre sobre un único servicio Apache monolítico bloqueando una sola base `C:\Mfc\...`, obligando a llenar decenas de formularios clic por clic (~25–40 minutos por pliego, o ~20+ minutos incluso con agentes de navegador).
+
+En **Linux**, `ushay-entidades-linux` aprovecha **namespaces de usuario del kernel Linux (`bubblewrap --ro-bind` + `tmpfs`)** (o contenedores efímeros Docker) para incluir un **compilador híbrido por línea de comandos**:
+
+```bash
+# Compilar un pliego completo con 27 sub-ítems atómicos y Vigencia Tecnológica en ~5 segundos:
+mfc-entidades compile examples/licitacion_maquinaria_vt_subitems.json -o ./salida_pliego
+
+# Compilar una Subasta Inversa Electrónica (con cifrado Rijndael-128 del presupuesto):
+mfc-entidades compile examples/subasta_inversa_bienes.json -o ./salida_subasta
+
+# Compilar e importar automáticamente el .ushay a tu bandeja web activa en localhost:6012:
+mfc-entidades compile mi_pliego.json -o ./salida_pliego --import-to-ui
+```
+
+### ¿Qué hace internamente `mfc-entidades compile`?
+1. **Aislamiento total (`0` interferencia con `:6012`):** Lee los datos de tu Entidad Contratante y tu PAC desde `mfc.db` en modo **solo lectura (`?mode=ro`)**, monta el runtime en `--ro-bind` y levanta un Apache 2.4 + PHP 5.6 efímero en un puerto libre aleatorio sobre `/tmp`. Puedes compilar 5 pliegos en paralelo mientras otra persona trabaja en `http://localhost:6012`.
+2. **100% Validación y Exportación Oficial SERCOP:** Ejecuta `NumerosALetras.php`, calcula el umbral VAE ponderado, patrimonio, días hábiles del cronograma (saltando fines de semana y `feriados.xml`), pasa obligatoriamente por el `ValidacionController` oficial de Symfony, exporta el `.ushay` con huella `SHA-512` `INTEGRIDAD` oficial y renderiza los 3 reportes PDF oficiales en TCPDF (`Pliego_Oficial.pdf`, `Especificaciones_Tecnicas.pdf` / `Terminos_Referencia.pdf` y `Partidas_PAC.pdf`).
+3. **Desglose Atómico de Sub-Ítems para Calificación Limpia (`1.1`, `1.2`, `1.3`...):**
+   - Cuando un humano o un agente de navegador intenta ahorrar clics agrupando varios requisitos por subsistema en una sola fila (ej. meter 7 datos de *Motor* en una sola celda), luego **se vuelve muy difícil calificar `Cumple / No Cumple`** en `USHAY Calificación` porque el sistema genera una sola casilla para todo el grupo.
+   - Con `mfc-entidades compile`, definir **100+ sub-ítems atómicos toma 2 milisegundos**: usa `grupos_sub_items` o `sub_items` (con soporte completo para las 5 columnas oficiales: *Atributo*, *Requisito*, *Condición*, *Cantidad* y *Unidad*) y el compilador genera automáticamente cada fila individual (`1.1 MOTOR - Cilindraje`, `1.2 MOTOR - Potencia neta`, etc.) e incluso separa pares `Parámetro: Valor; ...` agrupados por error.
+
+### Conectar con Agentes de IA (Claude Code, Antigravity, Cursor, Codex, OpenCode)
+
+El repositorio incluye una **Skill lista para agentes** en [`skills/mfc-pliego/SKILL.md`](skills/mfc-pliego/SKILL.md) y plantillas completas en [`examples/`](examples/). Basta con enlazar la carpeta `skills/mfc-pliego` en el directorio de skills de tu agente IA para pedirle en lenguaje natural: *"Pásame este TDR y estudio de mercado a archivo `.ushay` y PDFs con sub-ítems desglosados uno por uno"*.
+
+*(Además, como la interfaz web local en `http://localhost:6012` responde en `< 40 ms` sobre HTML estándar sin bloqueos de Edge, también puedes automatizar pantallas puntuales con **Playwright** cuando lo necesites).*
 
 ---
 

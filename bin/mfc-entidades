@@ -283,6 +283,10 @@ case "$CMD" in
     url)
         echo "$MFC_URL"
         ;;
+    compile)
+        shift
+        exec python3 "$REPO_DIR/tools/mfc_pliego_builder.py" "$@"
+        ;;
     help|--help|-h)
         cat <<EOF
 Uso: mfc-entidades [comando]
@@ -295,10 +299,15 @@ Comandos:
   stop        Detiene el servidor MFC
   restart     Reinicia el servicio MFC
   status      Muestra el estado del servidor
+  compile     Compila un pliego JSON a archivo .ushay + PDFs oficiales en ~5s (CLI / Agentes IA)
   logs        Muestra los logs en vivo de Apache y Symfony
   backup      Genera un respaldo .tar.gz de la base SQLite y documentos adjuntos
   foreground  Ejecuta Apache/Bubblewrap en primer plano (usado por systemd --user)
   url         Imprime la URL local de acceso
+
+Ejemplo CLI para compilación ultrarrápida de pliegos:
+  mfc-entidades compile examples/licitacion_maquinaria_vt_subitems.json -o ./salida_pliego
+  mfc-entidades compile mi_pliego.json -o ./salida_pliego --import-to-ui
 EOF
         ;;
     *)

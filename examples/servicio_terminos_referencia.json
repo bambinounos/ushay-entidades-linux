@@ -1,0 +1,107 @@
+{
+  "institucion": {
+    "ruc": "1760000000001",
+    "nombre": "GOBIERNO AUTONOMO DESCENTRALIZADO MUNICIPAL DE EJEMPLO",
+    "prefijo": "GADME",
+    "provincia_cod": "17",
+    "canton_cod": "17-01",
+    "parroquia_cod": "17-01-50",
+    "provincia_nombre": "PICHINCHA",
+    "canton_nombre": "QUITO",
+    "parroquia_nombre": "CENTRO HISTORICO",
+    "calle_principal": "AV. PRINCIPAL",
+    "interseccion": "CALLE SUCRE",
+    "numero": "N10-25",
+    "referencia": "PALACIO MUNICIPAL",
+    "cedula_maxima_autoridad": "1710034065",
+    "nombre_maxima_autoridad": "ING. JUAN CARLOS PEREZ SALAZAR",
+    "cargo_maxima_autoridad": "ALCALDE DEL GAD MUNICIPAL",
+    "esigef": false
+  },
+  "proceso": {
+    "tipo_contratacion": "SER.LCT",
+    "codigo_proceso": "LICS-GADME-2026-00001",
+    "descripcion_interna": "LICITACIÓN SERVICIOS DE ALQUILER DE MAQUINARIA CON OPERADOR",
+    "objeto_contratacion": "CONTRATACIÓN DEL SERVICIO DE HORAS-MÁQUINA CON OPERADOR PARA ADECUACIÓN Y NIVELACIÓN DE PLATAFORMAS",
+    "justificacion": "Procedimiento de Licitación de Servicios conforme al PAC institucional.",
+    "antecedentes": "Se requiere ejecutar trabajos programados de limpieza, conformación y compactación de plataformas mediante alquiler por horas-máquina efectivas.",
+    "situacion_actual": "Los frentes programados requieren maquinaria complementaria con operador y abastecimiento continuo.",
+    "descripcion_proceso": "Servicio por horas-máquina verificadas con horómetro y partes diarios firmados por el Administrador del Contrato.",
+    "tipo_bien_servicio": "NONOR",
+    "plazo_ejecucion_dias": 45,
+    "inicio_plazo": "1",
+    "vigencia_oferta_dias": 90,
+    "tipo_adjudicacion": "T",
+    "firma_pliego": "AUT"
+  },
+  "partidas_pac": [
+    {
+      "partida": "73.05.05",
+      "cpc9": "548000011",
+      "monto_comprometido": 25000.00,
+      "valor_pac": 25000.00,
+      "descripcion_partida": "CONTRATACIÓN DEL SERVICIO DE HORAS-MÁQUINA CON OPERADOR",
+      "descripcion_lote": "LOTE 1: SERVICIO DE HORAS-MÁQUINA CON OPERADOR Y COMBUSTIBLE"
+    }
+  ],
+  "tdr": {
+    "antecedentes": "La entidad requiere nivelar y compactar las plataformas técnicas definidas en el expediente de ingeniería.",
+    "objetivos": "Ejecutar 360 horas-máquina efectivas de excavación, conformación y compactación con operador calificado.",
+    "alcance": "Incluye movilización, desmovilización, operador con licencia tipo G, combustible y lubricantes.",
+    "metodologia_trabajo": "1) Replanteo; 2) Corte y nivelación; 3) Conformación y compactación; 4) Registro diario de horómetro.",
+    "informacion_disponible": "Levantamiento topográfico y cronograma de frentes de trabajo.",
+    "productos_esperados": "Plataformas conformadas y compactadas según cotas de diseño, partes diarios firmados e informe fotográfico.",
+    "tipo_ejecucion": "total",
+    "personal_tecnico_recursos": "Operadores con licencia profesional tipo G vigente y equipos con horómetro funcional.",
+    "condiciones_pago": "100% contra acta de entrega-recepción definitiva, partes diarios aprobados y factura."
+  },
+  "presupuesto_servicio": [
+    {"descripcion": "HORA-MÁQUINA EXCAVADORA SOBRE ORUGAS MÍN. 130 HP (CON OPERADOR Y COMBUSTIBLE)", "unidad": "Hora", "cantidad": 160, "precio_unitario": 75.00},
+    {"descripcion": "HORA-MÁQUINA MOTONIVELADORA MÍN. 140 HP (CON OPERADOR Y COMBUSTIBLE)", "unidad": "Hora", "cantidad": 100, "precio_unitario": 70.00},
+    {"descripcion": "HORA-MÁQUINA RODILLO VIBRATORIO MÍN. 10 TON (CON OPERADOR Y COMBUSTIBLE)", "unidad": "Hora", "cantidad": 100, "precio_unitario": 60.00}
+  ],
+  "requisitos_minimos": {
+    "equipo_minimo": [
+      {"descripcion": "Excavadora sobre orugas mín. 130 HP", "cantidad": 1, "caracteristicas": "Horómetro funcional y matrícula MTOP vigente"},
+      {"descripcion": "Motoniveladora articulada mín. 140 HP", "cantidad": 1, "caracteristicas": "Horómetro funcional y matrícula MTOP vigente"},
+      {"descripcion": "Rodillo compactador vibratorio mín. 10 Ton", "cantidad": 1, "caracteristicas": "Horómetro funcional y matrícula MTOP vigente"}
+    ],
+    "personal_tecnico": [
+      {
+        "cargo": "Coordinador Técnico Operativo",
+        "nivel_estudio": "TERCER NIVEL CON TÍTULO",
+        "titulacion": "Ingeniero Civil",
+        "cantidad": 1,
+        "experiencia": {
+          "descripcion": "Supervisión o ejecución de movimiento de tierras o mantenimiento vial",
+          "tiempo_minimo": 1,
+          "unidad_tiempo": "años",
+          "numero_proyectos": 1,
+          "monto_proyectos": 2500.00
+        }
+      }
+    ],
+    "experiencia": [
+      {
+        "tipo": "G",
+        "temporalidad_anios": 15,
+        "descripcion": "Servicios de alquiler de maquinaria pesada o movimiento de tierras",
+        "numero_proyectos": 1,
+        "valor_monto_minimo": 2500.00,
+        "permite_alcanzar_monto": true,
+        "contratos_permitidos": 2,
+        "monto_minimo_por_contrato": 1250.00
+      },
+      {
+        "tipo": "E",
+        "temporalidad_anios": 15,
+        "descripcion": "Servicios de maquinaria pesada para limpieza, nivelación o conformación de terrenos",
+        "numero_proyectos": 1,
+        "valor_monto_minimo": 1250.00,
+        "permite_alcanzar_monto": true,
+        "contratos_permitidos": 2,
+        "monto_minimo_por_contrato": 625.00
+      }
+    ]
+  }
+}

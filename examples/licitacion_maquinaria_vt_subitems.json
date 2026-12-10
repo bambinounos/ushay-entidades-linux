@@ -1,0 +1,201 @@
+{
+  "institucion": {
+    "ruc": "1760000000001",
+    "nombre": "GOBIERNO AUTONOMO DESCENTRALIZADO MUNICIPAL DE EJEMPLO",
+    "prefijo": "GADME",
+    "provincia_cod": "17",
+    "canton_cod": "17-01",
+    "parroquia_cod": "17-01-50",
+    "provincia_nombre": "PICHINCHA",
+    "canton_nombre": "QUITO",
+    "parroquia_nombre": "CENTRO HISTORICO",
+    "calle_principal": "AV. PRINCIPAL",
+    "interseccion": "CALLE SUCRE",
+    "numero": "N10-25",
+    "referencia": "PALACIO MUNICIPAL",
+    "cedula_maxima_autoridad": "1710034065",
+    "nombre_maxima_autoridad": "ING. JUAN CARLOS PEREZ SALAZAR",
+    "cargo_maxima_autoridad": "ALCALDE DEL GAD MUNICIPAL",
+    "esigef": false
+  },
+  "proceso": {
+    "tipo_contratacion": "BIE.LCT",
+    "codigo_proceso": "LICBS-GADME-2026-00001",
+    "descripcion_interna": "LICITACIÓN EQUIPO CAMINERO CON VIGENCIA TECNOLÓGICA Y SUB-ÍTEMS ATÓMICOS",
+    "objeto_contratacion": "ADQUISICIÓN DE RETROEXCAVADORA CARGADORA 4X4 NUEVA PARA MANTENIMIENTO VIAL DEL CANTÓN",
+    "justificacion": "Procedimiento de Licitación de Bienes conforme al Art. 48 de la LOSNCP para maquinaria pesada no normalizada con requerimiento obligatorio de Vigencia Tecnológica.",
+    "antecedentes": "La Dirección de Obras Públicas requiere renovar el equipo caminero institucional para atender el mantenimiento rutinario y emergente de la red vial cantonal.",
+    "situacion_actual": "El parque automotor actual supera su vida útil operativa, incrementando los tiempos de respuesta ante emergencias viales.",
+    "descripcion_proceso": "Adquisición de una retroexcavadora cargadora 4x4 nueva de fábrica, año modelo 2026 o superior, con kit de herramientas/insumos iniciales, capacitación y Vigencia Tecnológica a 5 años.",
+    "tipo_bien_servicio": "NONOR",
+    "plazo_ejecucion_dias": 60,
+    "inicio_plazo": "2",
+    "vigencia_oferta_dias": 90,
+    "tipo_adjudicacion": "T",
+    "proyecto_inversion": true,
+    "nombre_proyecto_inversion": "RENOVACIÓN DE EQUIPO CAMINERO CANTONAL",
+    "cup": "100000000.0000.100001",
+    "firma_pliego": "AUT",
+    "funcionario_area_requirente": {
+      "area": "DIRECCIÓN DE OBRAS PÚBLICAS",
+      "cedula": "1710034065",
+      "nombre": "ING. JUAN CARLOS PEREZ SALAZAR"
+    }
+  },
+  "partidas_pac": [
+    {
+      "partida": "84.01.05",
+      "cpc9": "444210111",
+      "monto_comprometido": 165000.00,
+      "valor_pac": 165000.00,
+      "descripcion_partida": "ADQUISICIÓN DE RETROEXCAVADORA CARGADORA 4X4 NUEVA PARA MANTENIMIENTO VIAL",
+      "descripcion_lote": "LOTE 1: RETROEXCAVADORA CARGADORA 4X4 NUEVA CON VIGENCIA TECNOLÓGICA"
+    }
+  ],
+  "formas_pago": [
+    {
+      "tipo": "ANTI",
+      "porcentaje": 50,
+      "descripcion": "50% en calidad de anticipo previa entrega de garantía de buen uso del anticipo."
+    },
+    {
+      "tipo": "PCES",
+      "porcentaje": 50,
+      "descripcion": "50% contra acta de entrega-recepción definitiva a entera satisfacción de la entidad."
+    }
+  ],
+  "especificaciones_tecnicas": [
+    {
+      "cpc9": "444210111",
+      "descripcion": "RETROEXCAVADORA CARGADORA 4X4 SOBRE NEUMÁTICOS POTENCIA MÍNIMA 100 HP AÑO MÍNIMO 2026",
+      "cantidad": 1,
+      "unidad": "u",
+      "precio_unitario": 165000.00,
+      "vigencia_tecnologica": true,
+      "cpc_relacionado_mantenimiento": "871590011",
+      "grupos_sub_items": [
+        {
+          "grupo": "GENERALIDADES",
+          "sub_items": [
+            {"caracteristica": "Condición del equipo", "requisito": "100% nuevo de fábrica, sin uso previo", "condicion": "Obligatorio"},
+            {"caracteristica": "Marca y procedencia", "requisito": "Especificar marca y país de fabricación en la oferta", "condicion": "Obligatorio"},
+            {"caracteristica": "Modelo", "requisito": "Especificar modelo exacto conforme catálogo del fabricante", "condicion": "Obligatorio"},
+            {"caracteristica": "Año de fabricación", "requisito": "Mínimo 2026", "condicion": "Obligatorio"},
+            {"caracteristica": "Peso operativo", "requisito": "Mínimo 7.500 kg en configuración estándar", "condicion": "Según ficha técnica"}
+          ]
+        },
+        {
+          "grupo": "MOTOR",
+          "sub_items": [
+            {"caracteristica": "Ciclo y combustible", "requisito": "Diésel de 4 tiempos, turboalimentado con postenfriador", "condicion": "Según ficha técnica"},
+            {"caracteristica": "Número de cilindros", "requisito": "Mínimo 4 cilindros en línea", "condicion": "Según ficha técnica"},
+            {"caracteristica": "Cilindraje", "requisito": "Mínimo 4.400 cm3", "condicion": "Según ficha técnica"},
+            {"caracteristica": "Potencia neta", "requisito": "Mínimo 100 HP a 2.200 rpm (SAE J1349 / ISO 9249)", "condicion": "Según ficha técnica"},
+            {"caracteristica": "Torque máximo", "requisito": "Mínimo 410 Nm a 1.400 rpm", "condicion": "Según ficha técnica"},
+            {"caracteristica": "Norma de emisiones", "requisito": "Mínimo Tier 2 / Stage II compatible con diésel comercializado en Ecuador", "condicion": "Obligatorio"},
+            {"caracteristica": "Filtración de combustible", "requisito": "Filtro primario separador de agua y filtro secundario de alta eficiencia", "condicion": "Obligatorio"}
+          ]
+        },
+        {
+          "grupo": "TRANSMISIÓN Y TRACCIÓN",
+          "sub_items": [
+            {"caracteristica": "Tipo de transmisión", "requisito": "Servotransmisión Powershift o Synchro Shuttle", "condicion": "Según ficha técnica"},
+            {"caracteristica": "Marchas", "requisito": "Mínimo 4 velocidades hacia adelante y 3 en reversa", "condicion": "Según ficha técnica"},
+            {"caracteristica": "Tracción", "requisito": "Doble tracción 4x4 (4WD) acoplable desde cabina", "condicion": "Obligatorio"},
+            {"caracteristica": "Frenos de servicio", "requisito": "Discos húmedos multidisco bañados en aceite, autoajustables", "condicion": "Según ficha técnica"}
+          ]
+        },
+        {
+          "grupo": "SISTEMA HIDRÁULICO Y EQUIPOS DE TRABAJO",
+          "sub_items": [
+            {"caracteristica": "Caudal hidráulico", "requisito": "Mínimo 135 litros/minuto", "condicion": "Según ficha técnica"},
+            {"caracteristica": "Capacidad cucharón cargador frontal", "requisito": "Mínimo 1,00 m3 con uñas o cuchilla empernable", "condicion": "Mínimo requerido"},
+            {"caracteristica": "Profundidad máxima de excavación", "requisito": "Mínimo 4,30 metros con brazo estándar o extensible", "condicion": "Mínimo requerido"},
+            {"caracteristica": "Línea hidráulica auxiliar", "requisito": "Kit hidráulico instalado de fábrica en brazo trasero para martillo hidráulico", "condicion": "Obligatorio"}
+          ]
+        },
+        {
+          "grupo": "CABINA Y TELEMETRÍA",
+          "sub_items": [
+            {"caracteristica": "Certificación de seguridad", "requisito": "Cabina cerrada certificada ROPS / FOPS", "condicion": "Certificación ISO"},
+            {"caracteristica": "Climatización", "requisito": "Aire acondicionado y calefacción originales de fábrica", "condicion": "Obligatorio"},
+            {"caracteristica": "Monitoreo satelital", "requisito": "Sistema GPS/telemetría activo por mínimo 24 meses sin costo adicional", "condicion": "Obligatorio"}
+          ]
+        },
+        {
+          "grupo": "KIT DE HERRAMIENTAS E INSUMOS ENTREGADOS CON EL EQUIPO",
+          "sub_items": [
+            {"caracteristica": "Caja metálica de herramientas de mantenimiento diario", "requisito": "Juego de llaves mixtas, dados, engrasadora manual y llave de filtro", "condicion": "Entrega física en recepción", "cantidad": 1, "unidad": "u"},
+            {"caracteristica": "Kit de filtros originales para primer mantenimiento (250 h)", "requisito": "Filtros genuinos de aceite motor, combustible, hidráulico y aire", "condicion": "Entrega física en recepción", "cantidad": 1, "unidad": "u"},
+            {"caracteristica": "Extintor PQS recargable con soporte en cabina", "requisito": "Capacidad mínima 10 lb con certificación vigente", "condicion": "Instalado en cabina", "cantidad": 1, "unidad": "u"},
+            {"caracteristica": "Manuales de operación, mantenimiento y catálogo de partes", "requisito": "Impresos y digitales en idioma español", "condicion": "Entrega física y USB", "cantidad": 2, "unidad": "u"}
+          ]
+        }
+      ],
+      "datos_vigencia_tecnologica": {
+        "tiempo_vida_util_anios": "5",
+        "recompra": "Determinación del valor de recompra al finalizar los 5 años de vida útil conforme normativa del SERCOP.",
+        "reposicion_temporal": "Reposición temporal del bien cuando un mantenimiento correctivo supere el tiempo máximo de paralización.",
+        "garantia_tecnica_fabricante": "Garantía técnica del fabricante mínimo 24 meses o 2.000 horas de operación.",
+        "garantia_tecnica_vida_util": "Garantía técnica y provisión garantizada de repuestos genuinos durante los 5 años de vida útil.",
+        "mantenimiento_correctivo": "Servicio técnico de mantenimiento correctivo en taller autorizado o en campo con repuestos originales.",
+        "mantenimiento_preventivo": "Plan de mantenimiento preventivo periódico cada 250 horas hasta 5.000 horas / 5 años."
+      }
+    }
+  ],
+  "requisitos_minimos": {
+    "equipo_minimo": [
+      {
+        "descripcion": "Vehículo taller móvil para asistencia técnica en territorio",
+        "cantidad": 1,
+        "equipo_especial": "N",
+        "caracteristicas": "Camioneta 4x4 equipada con herramientas mecánicas y escáner de diagnóstico diésel"
+      }
+    ],
+    "personal_tecnico": [
+      {
+        "cargo": "Jefe de Servicio Postventa / Ingeniero Mecánico o Automotriz",
+        "nivel_estudio": "TERCER NIVEL CON TÍTULO",
+        "titulacion": "Ingeniero Mecánico, Ingeniero Automotriz o Electromecánico",
+        "cantidad": 1,
+        "instrumento": "Título registrado en SENESCYT y certificados/actas de experiencia",
+        "experiencia": {
+          "descripcion": "Mantenimiento, soporte técnico o recepción de maquinaria pesada o equipo caminero",
+          "tiempo_minimo": 2,
+          "unidad_tiempo": "años",
+          "numero_proyectos": 1,
+          "monto_proyectos": 16500.00
+        }
+      }
+    ],
+    "experiencia": [
+      {
+        "tipo": "G",
+        "temporalidad_anios": 15,
+        "descripcion": "Experiencia general en provisión de vehículos pesados, maquinaria agrícola, industrial o equipo caminero",
+        "numero_proyectos": 1,
+        "valor_monto_minimo": 16500.00,
+        "permite_alcanzar_monto": true,
+        "contratos_permitidos": 3,
+        "monto_minimo_por_contrato": 5500.00
+      },
+      {
+        "tipo": "E",
+        "temporalidad_anios": 15,
+        "descripcion": "Experiencia específica en provisión de maquinaria pesada o equipo caminero (retroexcavadoras, excavadoras, cargadoras o motoniveladoras)",
+        "numero_proyectos": 1,
+        "valor_monto_minimo": 8250.00,
+        "permite_alcanzar_monto": true,
+        "contratos_permitidos": 2,
+        "monto_minimo_por_contrato": 4125.00
+      }
+    ]
+  },
+  "evaluacion_puntaje": {
+    "experiencia_general": 10,
+    "experiencia_especifica": 15,
+    "experiencia_personal_tecnico": 10,
+    "otros_parametros": 0,
+    "oferta_economica": 55
+  }
+}
