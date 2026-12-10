@@ -1,0 +1,308 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolver ruta real del repositorio incluso cuando se invoca vía symlink en ~/.local/bin
+SOURCE="${BASH_SOURCE[0]}"
+while [ -h "$SOURCE" ]; do
+    DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
+    SOURCE="$(readlink "$SOURCE")"
+    [[ $SOURCE != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
+REPO_DIR="$(cd -P "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd)"
+
+export PUID="$(id -u)"
+export PGID="$(id -g)"
+export MFC_PORT="${MFC_PORT:-6012}"
+export MFC_DATA_DIR="${MFC_DATA_DIR:-$HOME/.local/share/mfc-entidades}"
+MFC_URL="http://localhost:${MFC_PORT}/mfc-cliente/web/app.php"
+SYSTEMD_UNIT="$HOME/.config/systemd/user/mfc-entidades.service"
+
+ENGINE_FILE="$MFC_DATA_DIR/.engine"
+if [ -n "${MFC_ENGINE:-}" ]; then
+    ENGINE="$MFC_ENGINE"
+elif [ -f "$ENGINE_FILE" ]; then
+    ENGINE="$(cat "$ENGINE_FILE")"
+elif [ -d "$MFC_DATA_DIR/runtime/rootfs" ]; then
+    ENGINE="native"
+else
+    ENGINE="docker"
+fi
+
+has_systemd_user() {
+    [ -f "$SYSTEMD_UNIT" ] && command -v systemctl >/dev/null 2>&1 && systemctl --user list-units >/dev/null 2>&1
+}
+
+compose_cmd() {
+    if docker compose version >/dev/null 2>&1; then
+        docker compose -f "$REPO_DIR/docker-compose.yml" "$@"
+    else
+        docker-compose -f "$REPO_DIR/docker-compose.yml" "$@"
+    fi
+}
+
+wait_ready() {
+    local tries=40
+    while [ $tries -gt 0 ]; do
+        if curl -fsS "$MFC_URL" >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 0.25
+        tries=$((tries - 1))
+    done
+    echo "ERROR: El servidor MFC no respondió a tiempo en $MFC_URL" >&2
+    return 1
+}
+
+is_native_running() {
+    if has_systemd_user && systemctl --user is-active --quiet mfc-entidades; then
+        return 0
+    fi
+    local pid_file="$MFC_DATA_DIR/run/bwrap.pid"
+    if [ -f "$pid_file" ]; then
+        local pid
+        pid="$(cat "$pid_file" 2>/dev/null || true)"
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            return 0
+        fi
+    fi
+    return 1
+}
+
+prepare_native_dirs() {
+    local app_htdocs="$MFC_DATA_DIR/app/htdocs"
+    local seed_dir="$MFC_DATA_DIR/app/seed"
+
+    mkdir -p "$MFC_DATA_DIR/db" \
+             "$MFC_DATA_DIR/uploads/documents/calificacion" \
+             "$MFC_DATA_DIR/uploads/documents/ofertas" \
+             "$MFC_DATA_DIR/uploads/documents/pac" \
+             "$MFC_DATA_DIR/uploads/documents/pliegos" \
+             "$MFC_DATA_DIR/logs" \
+             "$MFC_DATA_DIR/xml" \
+             "$MFC_DATA_DIR/cache" \
+             "$MFC_DATA_DIR/run" \
+             "$MFC_DATA_DIR/apache-logs"
+
+    if [ ! -f "$MFC_DATA_DIR/db/mfc.db" ] && [ -f "$seed_dir/db/mfc.db" ]; then
+        cp -a "$seed_dir/db/mfc.db" "$MFC_DATA_DIR/db/mfc.db"
+    fi
+
+    if [ -d "$seed_dir/xml" ]; then
+        if [ ! -f "$MFC_DATA_DIR/xml/version.xml" ]; then
+            cp -a "$seed_dir/xml/." "$MFC_DATA_DIR/xml/"
+        else
+            cp -an "$seed_dir/xml/." "$MFC_DATA_DIR/xml/" 2>/dev/null || true
+        fi
+    fi
+
+    for logfile in prod.log dev.log Mfc-Cliente.log; do
+        touch "$MFC_DATA_DIR/logs/$logfile"
+    done
+
+    if command -v sqlite3 >/dev/null 2>&1 && [ -f "$MFC_DATA_DIR/db/mfc.db" ]; then
+        sqlite3 "$MFC_DATA_DIR/db/mfc.db" "DELETE FROM TMEP_CHK_ARCH;" 2>/dev/null || true
+    fi
+
+    rm -rf "$app_htdocs/mfc-cliente/app/db" \
+           "$app_htdocs/mfc-cliente/web/uploads" \
+           "$app_htdocs/mfc-cliente/app/logs" \
+           "$app_htdocs/mfc-cliente/src/Incop/Mfc/xml" \
+           "$app_htdocs/mfc-cliente/app/cache"
+
+    ln -sfn /data/db      "$app_htdocs/mfc-cliente/app/db"
+    ln -sfn /data/uploads "$app_htdocs/mfc-cliente/web/uploads"
+    ln -sfn /data/logs    "$app_htdocs/mfc-cliente/app/logs"
+    ln -sfn /data/xml     "$app_htdocs/mfc-cliente/src/Incop/Mfc/xml"
+    ln -sfn /data/cache   "$app_htdocs/mfc-cliente/app/cache"
+}
+
+native_exec_foreground() {
+    local rootfs="$MFC_DATA_DIR/runtime/rootfs"
+    local app_htdocs="$MFC_DATA_DIR/app/htdocs"
+    if [ ! -d "$rootfs" ] || [ ! -d "$app_htdocs" ]; then
+        echo "ERROR: Runtime nativo no instalado en $MFC_DATA_DIR. Ejecute ./install.sh primero." >&2
+        exit 1
+    fi
+
+    prepare_native_dirs
+    rm -f "$MFC_DATA_DIR/run/httpd.pid"
+
+    exec bwrap \
+        --bind "$rootfs" / \
+        --proc /proc \
+        --dev /dev \
+        --tmpfs /tmp \
+        --ro-bind-try /etc/resolv.conf /etc/resolv.conf \
+        --ro-bind-try /etc/hosts /etc/hosts \
+        --ro-bind-try /etc/ssl/certs /etc/ssl/certs \
+        --bind "$app_htdocs" /var/www/htdocs \
+        --bind "$MFC_DATA_DIR" /data \
+        --bind "$MFC_DATA_DIR/run" /run/apache2 \
+        --bind "$MFC_DATA_DIR/apache-logs" /var/log/apache2 \
+        --setenv PATH /usr/sbin:/usr/bin:/sbin:/bin \
+        --setenv TZ America/Guayaquil \
+        --setenv MFC_PORT "$MFC_PORT" \
+        /usr/sbin/apache2 -f /etc/apache2/mfc-httpd.conf -DFOREGROUND
+}
+
+native_start() {
+    if is_native_running && curl -fsS "$MFC_URL" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    if has_systemd_user; then
+        systemctl --user daemon-reload >/dev/null 2>&1 || true
+        systemctl --user start mfc-entidades
+        wait_ready
+        return 0
+    fi
+
+    native_stop >/dev/null 2>&1 || true
+    setsid nohup "$0" foreground </dev/null >"$MFC_DATA_DIR/apache-logs/bwrap-stdout.log" 2>&1 &
+    echo $! > "$MFC_DATA_DIR/run/bwrap.pid"
+    wait_ready
+}
+
+native_stop() {
+    if has_systemd_user; then
+        systemctl --user stop mfc-entidades >/dev/null 2>&1 || true
+    fi
+
+    local httpd_pid_file="$MFC_DATA_DIR/run/httpd.pid"
+    local bwrap_pid_file="$MFC_DATA_DIR/run/bwrap.pid"
+
+    if [ -f "$httpd_pid_file" ]; then
+        local hpid
+        hpid="$(cat "$httpd_pid_file" 2>/dev/null || true)"
+        if [ -n "$hpid" ] && kill -0 "$hpid" 2>/dev/null; then
+            kill -TERM "$hpid" 2>/dev/null || true
+            sleep 0.3
+        fi
+    fi
+
+    if [ -f "$bwrap_pid_file" ]; then
+        local bpid
+        bpid="$(cat "$bwrap_pid_file" 2>/dev/null || true)"
+        if [ -n "$bpid" ] && kill -0 "$bpid" 2>/dev/null; then
+            kill -TERM "$bpid" 2>/dev/null || true
+            sleep 0.3
+            kill -9 "$bpid" 2>/dev/null || true
+        fi
+    fi
+    rm -f "$httpd_pid_file" "$bwrap_pid_file"
+}
+
+open_browser_app() {
+    for bin in google-chrome chromium chromium-browser brave-browser microsoft-edge; do
+        if command -v "$bin" >/dev/null 2>&1; then
+            setsid nohup "$bin" --app="$MFC_URL" </dev/null >/dev/null 2>&1 &
+            return 0
+        fi
+    done
+    if command -v xdg-open >/dev/null 2>&1; then
+        setsid nohup xdg-open "$MFC_URL" </dev/null >/dev/null 2>&1 &
+        return 0
+    fi
+    echo "Abra en su navegador: $MFC_URL"
+}
+
+CMD="${1:-open}"
+
+case "$CMD" in
+    foreground)
+        native_exec_foreground
+        ;;
+    start)
+        if [ "$ENGINE" = "native" ]; then
+            native_start
+        else
+            mkdir -p "$MFC_DATA_DIR"
+            compose_cmd up -d
+            wait_ready
+        fi
+        echo "MFC - Entidades ($ENGINE) activo en: $MFC_URL"
+        ;;
+    open)
+        if [ "$ENGINE" = "native" ]; then
+            native_start
+        else
+            mkdir -p "$MFC_DATA_DIR"
+            compose_cmd up -d >/dev/null
+            wait_ready
+        fi
+        echo "Abriendo MFC - Entidades ($MFC_URL)..."
+        open_browser_app
+        ;;
+    stop)
+        if [ "$ENGINE" = "native" ]; then
+            native_stop
+        else
+            compose_cmd stop
+        fi
+        echo "MFC - Entidades detenido."
+        ;;
+    restart)
+        if [ "$ENGINE" = "native" ]; then
+            native_stop
+            native_start
+        else
+            compose_cmd restart
+            wait_ready
+        fi
+        echo "MFC - Entidades ($ENGINE) reiniciado en: $MFC_URL"
+        ;;
+    status)
+        echo "Motor configurado: $ENGINE"
+        if [ "$ENGINE" = "native" ]; then
+            if has_systemd_user; then
+                systemctl --user status mfc-entidades --no-pager || true
+            elif is_native_running; then
+                echo "Estado: ACTIVO (PID $(cat "$MFC_DATA_DIR/run/bwrap.pid")) -> $MFC_URL"
+            else
+                echo "Estado: DETENIDO"
+            fi
+        else
+            compose_cmd ps
+        fi
+        ;;
+    logs)
+        if [ "$ENGINE" = "native" ]; then
+            tail -n 100 -f "$MFC_DATA_DIR/apache-logs/error.log" "$MFC_DATA_DIR/apache-logs/access.log" "$MFC_DATA_DIR/logs/prod.log"
+        else
+            compose_cmd logs -f --tail=100
+        fi
+        ;;
+    backup)
+        mkdir -p "$MFC_DATA_DIR/backups"
+        TS="$(date +%Y%m%d_%H%M%S)"
+        OUT="$MFC_DATA_DIR/backups/mfc_backup_${TS}.tar.gz"
+        tar -czf "$OUT" -C "$MFC_DATA_DIR" db uploads xml
+        echo "Respaldo completo creado en: $OUT"
+        ;;
+    url)
+        echo "$MFC_URL"
+        ;;
+    help|--help|-h)
+        cat <<EOF
+Uso: mfc-entidades [comando]
+
+Motor actual: ${ENGINE} (datos en ${MFC_DATA_DIR})
+
+Comandos:
+  open        Inicia el servicio (si está apagado) y abre la ventana de MFC (por defecto)
+  start       Inicia el servicio en segundo plano (http://localhost:${MFC_PORT})
+  stop        Detiene el servidor MFC
+  restart     Reinicia el servicio MFC
+  status      Muestra el estado del servidor
+  logs        Muestra los logs en vivo de Apache y Symfony
+  backup      Genera un respaldo .tar.gz de la base SQLite y documentos adjuntos
+  foreground  Ejecuta Apache/Bubblewrap en primer plano (usado por systemd --user)
+  url         Imprime la URL local de acceso
+EOF
+        ;;
+    *)
+        echo "Comando desconocido: $CMD (use 'mfc-entidades help')" >&2
+        exit 1
+        ;;
+esac

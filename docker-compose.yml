@@ -1,0 +1,23 @@
+services:
+  mfc-entidades:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ushay-mfc-entidades:1.16.0
+    container_name: ushay-mfc-entidades
+    restart: unless-stopped
+    # Escucha exclusivamente en 127.0.0.1 por seguridad (MFC no tiene login web)
+    ports:
+      - "127.0.0.1:${MFC_PORT:-6012}:6012"
+    environment:
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      TZ: "America/Guayaquil"
+    volumes:
+      - "${MFC_DATA_DIR:-./data}:/data"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:6012/mfc-cliente/web/app.php"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s

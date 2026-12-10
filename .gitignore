@@ -1,0 +1,20 @@
+# Paquetes oficiales del SERCOP (no redistribuir en el repositorio)
+setup_mfc_*.zip
+setup_mfc_*.msi
+*.msi
+*.ushay
+
+# Directorio temporal de extracción y construcción de imagen
+/build
+/build/
+
+# Datos persistentes locales de la entidad contratante (SQLite, adjuntos, logs)
+/data
+/data/
+
+# Entorno local y temporales
+.env
+*.log
+__pycache__/
+*.pyc
+.DS_Store
