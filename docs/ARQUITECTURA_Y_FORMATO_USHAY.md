@@ -104,4 +104,5 @@ $integridad = hash("sha512", serialize($this->Map($destino, true)));
 4. **Verificación MD5 nativa en actualizaciones SFTP (`DefaultController.php`):** Sustituye `exec('md5sum ...')` (que incluía el nombre de archivo en stdout rompiendo la comparación) por `md5_file()` nativo de PHP.
 5. **Limpieza de caché POSIX (`DefaultController.php`):** Sustituye `system('rmdir ... /s /q')` (sintaxis CMD de Windows) por `exec('rm -rf ...')` con `escapeshellarg()`.
 6. **Fix de bloqueo `TMEP_CHK_ARCH` tras sincronizar feriados (`DefaultController.php`):** Limpia `TMEP_CHK_ARCH` inmediatamente después de actualizar `feriados.xml` vía SOAP para evitar falsos positivos de modificación de catálogos en la siguiente petición.
-7. **Redirección raíz (`htdocs/index.php`):** Redirige `http://localhost:6012/` hacia `/mfc-cliente/web/app.php`.
+7. **Fix de `Tipo de procedimiento: sin datos` en PDF (`mfc-reportes/libs/funcionesImprimir.php`):** Añade el carácter `.` faltante en `$caracteresValidos` de `consulta_catalogo()`, permitiendo resolver correctamente códigos con punto (`BIE.LCT`, `BIE.SIE`, `OBR.LCT`, etc.) en el encabezado de Especificaciones Técnicas sin afectar `mfc-cliente/src/`.
+8. **Redirección raíz (`htdocs/index.php`):** Redirige `http://localhost:6012/` hacia `/mfc-cliente/web/app.php`.

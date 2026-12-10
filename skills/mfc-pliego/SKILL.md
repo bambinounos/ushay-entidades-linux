@@ -4,7 +4,7 @@ description: Compila pliegos oficiales del Módulo Facilitador de la Contrataci�
 license: MIT
 metadata:
   author: ushay-entidades-linux
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # SERCOP MFC Entidades (Linux) — Compilador CLI de Pliegos (`.ushay` + PDFs)
@@ -24,7 +24,12 @@ Permite a agentes de IA y usuarios de Linux compilar expedientes completos de co
    - La suma `Σ(cantidad × precio_unitario)` de `especificaciones_tecnicas` (o `presupuesto_servicio`) debe coincidir al centavo con `monto_comprometido` de `partidas_pac` y no exceder `valor_pac`.
 3. **Código de proceso con secuencial numérico:**
    - El sufijo posterior al año (`2026-`) debe ser numérico (`LICBS-GAD-2026-00001`, `SIE-GAD-2026-001`).
-4. **Modo aislado por defecto (cero interferencia con `:6012`):**
+4. **Separación estricta `Cumple / No Cumple` vs `Por Puntaje` (Art. 265 RGLOSNCP):**
+   - `requisitos_minimos.otros_parametros` (`TMEP_OTROSPARAMETROS`) genera filas en la tabla descalificante **`4.1.9 Cumple / No Cumple`** de Fase 1: coloca ahí **únicamente** compromisos mínimos obligatorios.
+   - Los subcriterios opcionales puntuables de Fase 2 (ej. localidad, mejoras técnicas MVD) deben ir **exclusivamente** en `evaluacion_puntaje.detalle_otros_parametros` (`TMEP_VALORACION_OTR`: `[{"nombre", "valor", "descripcion"}]`), **nunca** duplicados en `requisitos_minimos.otros_parametros`.
+   - El compilador valida estrictamente en Python los rangos `MINIMO`, `MAXIMO` y `LIMITE` de `valoracion.xml` (cerrando el punto ciego en PHP de `ValidacionController`), salvo que exista resolución motivada bajo `Art. 84 RGLOSNCP` y se active explícitamente `"permitir_rango_personalizado": true`.
+   - El compilador sanitiza automáticamente `<`, `>`, `<=` y `>=` a prosa Latin-1 compatible con la fuente `helvetica` de TCPDF para evitar tablas truncadas o glifos `?` en los PDFs.
+5. **Modo aislado por defecto (cero interferencia con `:6012`):**
    - `mfc-entidades compile` corre en un sandbox temporal `/tmp/mfc_compile_*` leyendo `mfc.db` en modo solo lectura (`?mode=ro`). Pasa `--import-to-ui` únicamente si el usuario solicita explícitamente ver el pliego cargado dentro de su ventana web local `http://localhost:6012`.
 
 ---

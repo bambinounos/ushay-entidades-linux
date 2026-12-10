@@ -25,6 +25,7 @@ Ejecución **100% nativa en Linux (sin Wine ni máquinas virtuales)** del **Mód
 - **Sin bloqueo a Microsoft Edge + Arranque instantáneo (`< 40 ms`):** Funciona en **Firefox, Chrome, Chromium, Brave, Edge** e incluso sin conexión a internet.
 - **Compilador CLI Ultrarrápido para Agentes IA (`mfc-entidades compile` — Exclusivo de Linux):** Compila un expediente JSON completo (con 100+ sub-ítems técnicos atómicos, Vigencia Tecnológica, TDR, cronograma hábil y matriz sobre 100 puntos) a archivo `.ushay` + PDFs oficiales en **~5 segundos** (~220x más rápido que llenar pantallas en navegador), usando sandboxes efímeros del kernel Linux (`bubblewrap --ro-bind`) sin tocar ni bloquear tu sesión web activa en `:6012`.
 - **Corrige bug de bloqueo tras actualizar feriados:** Evita el falso error *"Se ha modificado un archivo de parametrización"* (`TMEP_CHK_ARCH`) luego de sincronizar `feriados.xml` con el SERCOP.
+- **Corrige bug histórico del SERCOP en PDF de Especificaciones Técnicas:** Añade el carácter `.` faltante en `mfc-reportes/libs/funcionesImprimir.php` para que `Tipo de procedimiento:` imprima `LICITACION` / `SUBASTA INVERSA` en lugar de `sin datos` en rojo (sin tocar `mfc-cliente/src/` ni alterar `INTEGRIDAD`).
 - **100% Legal y Libre (`MIT`):** No redistribuye binarios ni código propietario del SERCOP; desempaqueta localmente el `.zip`/`.msi` oficial provisto por el usuario.
 
 ---
