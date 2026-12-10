@@ -1245,16 +1245,31 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
         subtotal_g1 = 0
         total_all = 0
         subtotal_row_id = None
+        subtotal_limit = None
 
         for c in criterios:
             cod = str(c["CODIGO"])
             if cod == "0":
                 subtotal_row_id = c["ID"]
+                subtotal_limit = int(c["LIMITE"]) if str(c["LIMITE"] or "").isdigit() else None
                 continue
             if c["FIJO"] == "S":
                 pts = int(c["VALOR"] or c["MAXIMO"] or 0)
             else:
                 pts = user_scores.get(cod, defaults_by_code.get(cod, int(c["MINIMO"] or 0)))
+                # Validación estricta de rangos MINIMO / MAXIMO de valoracion.xml
+                # (ValidacionController del SERCOP solo los valida en JS web y no en PHP,
+                # pero el Portal SOCE rechaza .ushay con puntajes fuera de rango).
+                min_pts = int(c["MINIMO"]) if str(c["MINIMO"] or "").isdigit() else None
+                max_pts = int(c["MAXIMO"]) if str(c["MAXIMO"] or "").isdigit() else None
+                if min_pts is not None and pts < min_pts:
+                    raise ValueError(
+                        f"Puntaje inválido en '{c['NOMBRE']}' (código {cod}): {pts} pts es menor al mínimo permitido por SERCOP ({min_pts} pts)."
+                    )
+                if max_pts is not None and pts > max_pts:
+                    raise ValueError(
+                        f"Puntaje inválido en '{c['NOMBRE']}' (código {cod}): {pts} pts supera el máximo permitido por SERCOP ({max_pts} pts)."
+                    )
             msg_pliego = (
                 user_metodologia.get(cod)
                 or (c["MENSAJE_PLIEGO"] or "").strip()
@@ -1269,6 +1284,10 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
             total_all += pts
 
         if subtotal_row_id is not None:
+            if subtotal_limit is not None and subtotal_g1 != subtotal_limit:
+                raise ValueError(
+                    f"El Subtotal del Grupo 1 suma {subtotal_g1} puntos, pero valoracion.xml del SERCOP exige exactamente {subtotal_limit} puntos."
+                )
             cur.execute(
                 "UPDATE TMEP_VALORACION_DET SET VALOR = ? WHERE ID = ?",
                 (subtotal_g1, subtotal_row_id),

@@ -176,6 +176,27 @@ def update_browser_banner(index_twig_path: str) -> None:
         print("  [+] Etiqueta informativa de navegadores en index.html.twig actualizada.")
 
 
+def patch_reportes_catalogo_dot(htdocs_dir: str) -> None:
+    """
+    Corrige bug original del SERCOP (2014) en mfc-reportes/libs/funcionesImprimir.php:
+    consulta_catalogo() omitía el carácter '.' en $caracteresValidos, provocando que
+    códigos con punto (ej. 'BIE.LCT', 'BIE.SIE', 'OBR.LCT') imprimieran 'sin datos' en rojo
+    en el encabezado 'Tipo de procedimiento:' del PDF de Especificaciones Técnicas.
+    (mfc-reportes está fuera de mfc-cliente/src/, por lo que no altera INTEGRIDAD).
+    """
+    fn_path = os.path.join(htdocs_dir, "mfc-reportes/libs/funcionesImprimir.php")
+    if not os.path.exists(fn_path):
+        return
+    content = open(fn_path, "r", encoding="utf-8", errors="replace").read()
+    old_str = '$caracteresValidos = "abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ-_1234567890";'
+    new_str = '$caracteresValidos = "abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ-_1234567890.";'
+    if old_str in content:
+        content = content.replace(old_str, new_str, 1)
+        with open(fn_path, "w", encoding="utf-8") as f:
+            f.write(content)
+        print("  [+] Bug 'Tipo de procedimiento: sin datos' corregido en mfc-reportes/libs/funcionesImprimir.php.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Aplica parches de compatibilidad Linux a build/htdocs.")
     parser.add_argument("--build-dir", default=None, help="Directorio build/ generado por extract_msi.py")
@@ -211,6 +232,7 @@ def main() -> int:
     patch_file_integrity(carga_ctrl, official_hash)
     patch_default_controller(default_ctrl)
     update_browser_banner(index_twig)
+    patch_reportes_catalogo_dot(htdocs_dir)
     create_root_redirect(htdocs_dir)
 
     print("OK: Todos los parches de compatibilidad Linux se aplicaron con éxito.")
