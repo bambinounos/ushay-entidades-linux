@@ -265,6 +265,30 @@ def copy_readonly_entity_and_pac(live_db: str, sandbox_db: str) -> None:
     dst_conn.close()
 
 
+def _sanitize_mfc_text(val) -> str:
+    """
+    El frontend del MFC bloquea los caracteres '<' y '>' porque mfc-reportes (TCPDF::writeHTML)
+    concatena celdas sin htmlspecialchars(), por lo que un '<=' o '>=' sin escapar rompe las
+    tablas HTML del PDF. Normalizamos '<=' -> '≤', '>=' -> '≥' y eliminamos '<'/'>' crudos.
+    """
+    if val is None:
+        return ""
+    s = str(val)
+    s = s.replace("<=", "≤").replace(">=", "≥")
+    s = s.replace("<", " menor a ").replace(">", " mayor a ")
+    return s
+
+
+def _sanitize_spec_recursive(obj):
+    if isinstance(obj, dict):
+        return {k: (v if k == "ruta" else _sanitize_spec_recursive(v)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_spec_recursive(x) for x in obj]
+    if isinstance(obj, str):
+        return _sanitize_mfc_text(obj)
+    return obj
+
+
 def _format_subitem_qty(val) -> str:
     if val is None or str(val).strip() == "":
         return ""
@@ -1588,7 +1612,7 @@ def compile_pliego(
     auto_split_grouped: bool = True,
 ) -> dict:
     t0 = time.time()
-    spec = json.load(open(spec_path, "r", encoding="utf-8"))
+    spec = _sanitize_spec_recursive(json.load(open(spec_path, "r", encoding="utf-8")))
     engine = detect_engine(mfc_data_dir, requested_engine)
 
     rootfs = os.path.join(mfc_data_dir, "runtime", "rootfs")
