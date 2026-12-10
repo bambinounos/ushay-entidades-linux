@@ -267,16 +267,18 @@ def copy_readonly_entity_and_pac(live_db: str, sandbox_db: str) -> None:
 
 def _sanitize_mfc_text(val) -> str:
     """
-    El frontend del MFC bloquea los caracteres '<' y '>' porque mfc-reportes (TCPDF::writeHTML)
-    concatena celdas sin htmlspecialchars(), por lo que un '<=' o '>=' sin escapar rompe las
-    tablas HTML del PDF. Normalizamos '<=' -> '≤', '>=' -> '≥' y eliminamos '<'/'>' crudos.
+    El frontend del MFC bloquea '<' y '>' porque mfc-reportes (TCPDF::writeHTML con fuente
+    core 'helvetica' ISO-8859-1) concatena celdas sin htmlspecialchars() y sin glifos Unicode
+    matemáticos ('≤'/'≥' salen como '?'). Reemplazamos por texto legal limpio en español.
     """
     if val is None:
         return ""
     s = str(val)
-    s = s.replace("<=", "≤").replace(">=", "≥")
-    s = s.replace("<", " menor a ").replace(">", " mayor a ")
-    return s
+    s = re.sub(r"\s*<=\s*", " menor o igual a ", s)
+    s = re.sub(r"\s*>=\s*", " mayor o igual a ", s)
+    s = re.sub(r"\s*<\s*", " menor a ", s)
+    s = re.sub(r"\s*>\s*", " mayor a ", s)
+    return re.sub(r" {2,}", " ", s).strip()
 
 
 def _sanitize_spec_recursive(obj):
