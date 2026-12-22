@@ -133,13 +133,13 @@
         }
       ],
       "datos_vigencia_tecnologica": {
-        "tiempo_vida_util_anios": "5",
-        "recompra": "Determinación del valor de recompra al finalizar los 5 años de vida útil conforme normativa del SERCOP.",
-        "reposicion_temporal": "Reposición temporal del bien cuando un mantenimiento correctivo supere el tiempo máximo de paralización.",
+        "tiempo_vida_util_anios": 5,
+        "recompra": true,
+        "reposicion_temporal": true,
         "garantia_tecnica_fabricante": "Garantía técnica del fabricante mínimo 24 meses o 2.000 horas de operación.",
         "garantia_tecnica_vida_util": "Garantía técnica y provisión garantizada de repuestos genuinos durante los 5 años de vida útil.",
-        "mantenimiento_correctivo": "Servicio técnico de mantenimiento correctivo en taller autorizado o en campo con repuestos originales.",
-        "mantenimiento_preventivo": "Plan de mantenimiento preventivo periódico cada 250 horas hasta 5.000 horas / 5 años."
+        "mantenimiento_correctivo": true,
+        "mantenimiento_preventivo": true
       }
     }
   ],

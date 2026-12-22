@@ -300,6 +300,74 @@ def _format_subitem_qty(val) -> str:
     return f"{num:.2f}"
 
 
+def _coerce_mfc_bool(val, default: int = 1) -> int:
+    """
+    Convierte valores booleanos, enteros o cadenas legadas a 1/0 estricto compatible
+    con columnas PostgreSQL `boolean` del Portal SOCE (ej. TMEP_ESPE_TEC_VT.RECOMPRA,
+    REPOSICION_TEMPORAL, MANTENIMIENTO_PREV, MANTENIMIENTO_CORR).
+    """
+    if val is None:
+        return int(bool(default))
+    if isinstance(val, bool):
+        return 1 if val else 0
+    if isinstance(val, (int, float)):
+        return 1 if val != 0 else 0
+    s = str(val).strip().lower()
+    if not s:
+        return 0
+    if re.match(r"^(0|false|f|no\b|n/a\b|na\b|ningun[oa]?\b|sin\b)", s):
+        return 0
+    return 1
+
+
+def _coerce_mfc_int_str(val, default: int = 5) -> str:
+    """Extrae un entero limpio en formato string para columnas numéricas/enteras (ej. TIEMPO_VIDA_UTIL)."""
+    if val is None:
+        return str(default)
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        return str(int(val))
+    m = re.search(r"-?\d+", str(val))
+    return m.group(0) if m else str(default)
+
+
+def _coerce_mfc_opt_decimal_str(val):
+    """
+    Sanitiza campos decimales opcionales cortos como TMEP_INDICEPATRIMONIO.INDICADOR
+    (campoDecimal maxlength=5, enteros=2, decimales=2 en IndicePatrimonioType.php).
+    Retorna None si recibe prosa descriptiva para evitar SQLSTATE[22P02] en PostgreSQL.
+    """
+    if val is None:
+        return None
+    s = str(val).strip().replace(",", ".")
+    if not s:
+        return None
+    if re.fullmatch(r"-?\d{1,2}(\.\d{1,2})?", s):
+        return s
+    return None
+
+
+def _parse_iso_or_mfc_date(val: str) -> datetime.date:
+    s = str(val).strip()
+    for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y"):
+        try:
+            return datetime.datetime.strptime(s, fmt).date()
+        except ValueError:
+            pass
+    raise ValueError(f"Formato de fecha inválido '{val}' (use YYYY-MM-DD o YYYY/MM/DD).")
+
+
+def _count_business_days_between(d_start: datetime.date, d_end: datetime.date, holidays: set) -> int:
+    if d_end <= d_start:
+        return 0
+    days = 0
+    cur = d_start
+    while cur < d_end:
+        cur += datetime.timedelta(days=1)
+        if cur.weekday() < 5 and cur not in holidays:
+            days += 1
+    return days
+
+
 def normalize_and_flatten_sub_items(
     item_spec: dict,
     item_ordinal: int,
@@ -648,6 +716,11 @@ def populate_sqlite_pliego(
             (clave_pac, contra_id),
         )
 
+        cpc_bien_val = (
+            _coerce_mfc_bool(part["cpc_bien"], default=0)
+            if "cpc_bien" in part and part["cpc_bien"] is not None
+            else None
+        )
         cur.execute(
             """INSERT INTO TMEP_MAT_PRES_REF (
                 REQUERIMIENTO_ID, PARTIDA_CUENTA, PRU, CPC5, CPC5_DESC, PRT,
@@ -666,7 +739,7 @@ def populate_sqlite_pliego(
                 cpc9_info["cpc9_desc"],
                 f"{valor_pac:.5f}",
                 tipo_compra,
-                num_partida,
+                cpc_bien_val,
                 desc_lote,
                 idx,
             ),
@@ -814,13 +887,19 @@ def populate_sqlite_pliego(
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     et_id,
-                    str(vt.get("tiempo_vida_util_anios", "5")),
-                    vt.get("recompra", "Determinación del valor de recompra al final de la vida útil conforme normativa vigente del SERCOP."),
-                    vt.get("reposicion_temporal", "Reposición temporal del bien durante trabajos de mantenimiento que impidan su utilización."),
-                    vt.get("garantia_tecnica_fabricante", "Garantía técnica del fabricante vigente desde la entrega-recepción."),
-                    vt.get("garantia_tecnica_vida_util", "Garantía técnica durante toda la vida útil del bien."),
-                    vt.get("mantenimiento_correctivo", "Servicio de mantenimiento correctivo con provisión de repuestos originales."),
-                    vt.get("mantenimiento_preventivo", "Plan de mantenimiento preventivo periódico según manual del fabricante."),
+                    _coerce_mfc_int_str(vt.get("tiempo_vida_util_anios", 5), default=5),
+                    _coerce_mfc_bool(vt.get("recompra", True), default=1),
+                    _coerce_mfc_bool(vt.get("reposicion_temporal", True), default=1),
+                    vt.get(
+                        "garantia_tecnica_fabricante",
+                        "Garantía técnica del fabricante vigente desde la entrega-recepción.",
+                    ),
+                    vt.get(
+                        "garantia_tecnica_vida_util",
+                        "Garantía técnica durante toda la vida útil del bien.",
+                    ),
+                    _coerce_mfc_bool(vt.get("mantenimiento_correctivo", True), default=1),
+                    _coerce_mfc_bool(vt.get("mantenimiento_preventivo", True), default=1),
                 ),
             )
 
@@ -958,33 +1037,47 @@ def populate_sqlite_pliego(
         [
             {
                 "tipo": "Índice de Solvencia",
-                "descripcion": "Índice de Solvencia",
                 "valor": 1.0,
-                "indicador": "mayor o igual a 1,0",
-                "medio": "Declaración de Impuesto a la Renta del último ejercicio fiscal exigido",
+                "medio": "Mayor o igual a 1,0. Declaración de Impuesto a la Renta del último ejercicio fiscal exigido.",
             },
             {
                 "tipo": "Índice de Endeudamiento",
-                "descripcion": "Índice de Endeudamiento",
                 "valor": 1.5,
-                "indicador": "menor a 1,5",
-                "medio": "Declaración de Impuesto a la Renta del último ejercicio fiscal exigido",
+                "medio": "Menor a 1,5. Declaración de Impuesto a la Renta del último ejercicio fiscal exigido.",
             },
         ],
     )
     for orden_idx, ind in enumerate(indices, 1):
+        tipo_ind = str(ind["tipo"]).strip()
+        desc_raw = str(ind.get("descripcion") or "").strip()
+        # En TmepIndicePatrimonio.orm.xml, DESCRIPCION tiene length=1 (catálogo de operador)
+        # e INDICADOR es decimal(4,2) usado solo cuando TIPO_INDICE == 'O'. En pliegos reales
+        # aceptados por SOCE ambos van vacíos ('') para Solvencia y Endeudamiento.
+        desc_db = desc_raw if (desc_raw and len(desc_raw) <= 1) else None
+        raw_ind = ind.get("indicador")
+        ind_db = _coerce_mfc_opt_decimal_str(raw_ind) if tipo_ind == "O" else None
+        medio_txt = str(ind.get("medio") or "Declaración de Impuesto a la Renta").strip()
+        if (
+            raw_ind is not None
+            and _coerce_mfc_opt_decimal_str(raw_ind) is None
+            and str(raw_ind).strip()
+            and str(raw_ind).strip().lower() not in medio_txt.lower()
+        ):
+            medio_txt = f"{str(raw_ind).strip()}. {medio_txt}"
+        val_num = float(ind["valor"])
+        val_db = int(val_num) if val_num.is_integer() else val_num
         cur.execute(
             """INSERT INTO TMEP_INDICEPATRIMONIO (
                 PLIEGOS_ID, DESCRIPCION, VALOR, MEDIO, ORDEN, TIPO_INDICE, INDICADOR
             ) VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (
                 pliego_id,
-                ind.get("descripcion", ind["tipo"]),
-                float(ind["valor"]),
-                ind.get("medio", "Declaración de Impuesto a la Renta"),
+                desc_db,
+                val_db,
+                medio_txt,
                 orden_idx,
-                ind["tipo"],
-                ind.get("indicador", str(ind["valor"])),
+                tipo_ind,
+                ind_db,
             ),
         )
 
@@ -1166,13 +1259,17 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
     if cron:
         cron_cfg = spec.get("cronograma", {})
         if "fecha_publicacion" in cron_cfg:
-            pub_date = datetime.datetime.strptime(cron_cfg["fecha_publicacion"], "%Y-%m-%d").date()
+            pub_date = _parse_iso_or_mfc_date(cron_cfg["fecha_publicacion"])
         else:
             pub_date = datetime.date.today() + datetime.timedelta(days=1)
         pub_date = next_business_day(pub_date, 0, holidays)
         default_hora = cron_cfg.get("hora_publicacion", "13:00")
         hora_etapa = cron_cfg.get("hora_etapas", "17:00")
         explicit_stages = {int(k): v for k, v in cron_cfg.get("etapas_por_orden", {}).items()}
+        # CronogramaController.php solo habilita etapas CONVALIDACION='S' en PLI.SUBINV
+        include_convalidacion = bool(
+            cron_cfg.get("incluir_etapas_convalidacion", tipo_pliego == "PLI.SUBINV")
+        )
 
         detalles = cur.execute(
             "SELECT * FROM TMEP_CRONDETALLE WHERE CRONOGRAMA_ID = ? ORDER BY ORDEN ASC",
@@ -1182,19 +1279,27 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
         stage_dates = {}
         for det in detalles:
             orden = int(det["ORDEN"])
+            conv_flag = (det["CONVALIDACION"] or "").strip().upper()
+            if conv_flag == "S" and not include_convalidacion and orden not in explicit_stages:
+                cur.execute(
+                    "UPDATE TMEP_CRONDETALLE SET FECHA = '', HORA = '', NUMERO_DIAS = NULL WHERE ID = ?",
+                    (det["ID"],),
+                )
+                continue
+
+            ant_orden = int(det["ANTERIOR"] or (orden - 1))
             if orden in explicit_stages:
-                st_d = datetime.datetime.strptime(explicit_stages[orden]["fecha"], "%Y-%m-%d").date()
+                st_d = _parse_iso_or_mfc_date(explicit_stages[orden]["fecha"])
                 st_h = explicit_stages[orden].get("hora", hora_etapa)
             elif orden == 1:
                 st_d = pub_date
                 st_h = default_hora
             else:
-                ant_orden = int(det["ANTERIOR"] or (orden - 1))
                 base_date, base_hora = stage_dates.get(ant_orden, stage_dates[max(stage_dates.keys())])
                 min_val = int(det["MINIMO"] or 1)
                 tipo_min = (det["TIPO_MINIMO"] or "D").strip().upper()
                 if tipo_min == "D":
-                    max_val = int(det["MAXIMO"]) if str(det["MAXIMO"] or "").isdigit() else None
+                    max_val = int(det["MAXIMO"]) if str(det["MAXIMO"] or "").isdigit() and int(det["MAXIMO"]) > 0 else None
                     add_days = min_val if (max_val and min_val >= max_val) else max(min_val, 1)
                     st_d = next_business_day(base_date, add_days, holidays)
                     st_h = hora_etapa
@@ -1212,9 +1317,14 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
                     st_h = hora_etapa
 
             stage_dates[orden] = (st_d, st_h)
+            if orden == 1:
+                num_dias = None
+            else:
+                ref_orden = ant_orden if ant_orden in stage_dates else 1
+                num_dias = _count_business_days_between(stage_dates[ref_orden][0], st_d, holidays)
             cur.execute(
-                "UPDATE TMEP_CRONDETALLE SET FECHA = ?, HORA = ? WHERE ID = ?",
-                (st_d.strftime("%Y-%m-%d"), st_h, det["ID"]),
+                "UPDATE TMEP_CRONDETALLE SET FECHA = ?, HORA = ?, NUMERO_DIAS = ? WHERE ID = ?",
+                (st_d.strftime("%Y/%m/%d"), st_h, num_dias, det["ID"]),
             )
 
         cur.execute(
@@ -1508,7 +1618,172 @@ def parse_validation_errors(html_text: str) -> list:
     return errors
 
 
-def verify_ushay_integrity(ushay_path: str, expected_integridad: str) -> dict:
+# Columnas donde el *.orm.xml del cliente MFC declara type="decimal" pero en PostgreSQL del SOCE
+# son VARCHAR (verificado contra pliegos reales aceptados por SOCE).
+_ORM_CLIENT_STRING_OVERRIDES = {
+    ("TMEP_CONTRATACIONES", "CAT_PLIEGO_ID"),
+    ("TMEP_INDICEPATRIMONIO", "MEDIO"),
+}
+
+# Columnas numéricas cifradas con Rijndael-128 (Base64 URL-safe) exclusivamente en PLI.SUBINV.
+_SIE_ENCRYPTED_COLS = {
+    ("TMEP_PAC_SOCE", "COSTO_UNITARIO"),
+    ("TMEP_PAC_SOCE", "COSTO_TOTAL"),
+    ("TMEP_MAT_PRES_REF", "PRU"),
+    ("TMEP_MAT_PRES_REF", "PRT"),
+    ("TMEP_REQUERIMIENTOS", "PRT"),
+    ("TMEP_PLIEGOS", "PRESUPUESTO_REFERENCIAL_NUMEROS"),
+    ("TMEP_ESPE_TECNICAS", "PRECIO_REF_UNITARIO"),
+    ("TMEP_ESPE_TECNICAS", "PRECIO_REF_SUBTOTAL"),
+    ("TMEP_PRESUPUESTO", "PRECIO_TOTAL"),
+    ("TMEP_PRESUPUESTO_DET", "PRECIO_VALOR_UNI"),
+    ("TMEP_PRESUPUESTO_DET", "PRECIO_VALOR_GLO"),
+}
+
+# Esquema mínimo integrado de respaldo para columnas críticas PostgreSQL del Portal SOCE.
+_BUILTIN_POSTGRES_COLUMN_TYPES = {
+    "TMEP_ESPE_TEC_VT": {
+        "ID": "integer",
+        "ESPECIFICACION_ID": "integer",
+        "TIEMPO_VIDA_UTIL": "integer",
+        "RECOMPRA": "boolean",
+        "REPOSICION_TEMPORAL": "boolean",
+        "MANTENIMIENTO_CORR": "boolean",
+        "MANTENIMIENTO_PREV": "boolean",
+        "GARANTIA_TEC_FAB": "string",
+        "GARANTIA_TEC_VU": "string",
+    },
+    "TMEP_MAT_PRES_REF": {
+        "ID": "integer",
+        "REQUERIMIENTO_ID": "integer",
+        "PARTIDA_PRESUPUESTARIA": "boolean",
+        "VALOR_PAC": "decimal",
+        "ORDEN": "integer",
+    },
+    "TMEP_INDICEPATRIMONIO": {
+        "ID": "integer",
+        "PLIEGOS_ID": "integer",
+        "VALOR": "decimal",
+        "ORDEN": "integer",
+        "INDICADOR": "decimal",
+    },
+}
+
+_ORM_SCHEMA_CACHE = {}
+
+
+def _load_mfc_orm_schema(orm_src_dir: str = "") -> dict:
+    cache_key = orm_src_dir or "__builtin__"
+    if cache_key in _ORM_SCHEMA_CACHE:
+        return _ORM_SCHEMA_CACHE[cache_key]
+
+    schema = {t: {c: {"type": tp, "length": None} for c, tp in cols.items()} for t, cols in _BUILTIN_POSTGRES_COLUMN_TYPES.items()}
+    if orm_src_dir and os.path.isdir(orm_src_dir):
+        for root_dir, _, files in os.walk(orm_src_dir):
+            for fname in files:
+                if not fname.endswith(".orm.xml"):
+                    continue
+                tree = ET.parse(os.path.join(root_dir, fname))
+                for ent in tree.getroot():
+                    if not ent.tag.endswith("entity"):
+                        continue
+                    tname = ent.attrib.get("table", "").upper()
+                    if not tname:
+                        continue
+                    tcols = schema.setdefault(tname, {})
+                    for ch in ent:
+                        tag = ch.tag.split("}")[-1]
+                        if tag in ("id", "field"):
+                            col = ch.attrib.get("column", ch.attrib.get("name", "")).upper()
+                            ctype = "string" if (tname, col) in _ORM_CLIENT_STRING_OVERRIDES else ch.attrib.get("type", "string")
+                            # TIEMPO_VIDA_UTIL en ORM es string pero en PostgreSQL/negocio debe ser entero limpio
+                            if (tname, col) == ("TMEP_ESPE_TEC_VT", "TIEMPO_VIDA_UTIL"):
+                                ctype = "integer"
+                            tcols[col] = {
+                                "type": ctype,
+                                "length": ch.attrib.get("length"),
+                            }
+    _ORM_SCHEMA_CACHE[cache_key] = schema
+    return schema
+
+
+def validate_proceso_xml_postgres_types(xml_raw: str, orm_src_dir: str = "") -> dict:
+    """
+    Valida que todas las celdas de `proceso.xml` cumplan estrictamente con los tipos
+    de datos PostgreSQL del Portal SOCE (`boolean`, `integer`, `decimal`), previniendo
+    excepciones `SQLSTATE[22P02]: Invalid text representation` al subir el `.ushay`.
+    """
+    schema = _load_mfc_orm_schema(orm_src_dir)
+    root = ET.fromstring(xml_raw.encode("latin1"))
+
+    is_subinv = False
+    for req_row in root.findall("./TABLE[@NAME='TMEP_REQUERIMIENTOS']/ROW"):
+        tp_node = req_row.find("TIPO_PLIEGO")
+        if tp_node is not None and tp_node.text:
+            tp_val = base64.b64decode(tp_node.text.strip()).decode("latin1").strip()
+            if tp_val == "PLI.SUBINV":
+                is_subinv = True
+
+    violations = []
+    checked_cells = 0
+    checked_tables = 0
+
+    for tbl in root.findall("TABLE"):
+        tname = tbl.attrib.get("NAME", "").upper()
+        tcols = schema.get(tname, {})
+        checked_tables += 1
+        for r_idx, row in enumerate(tbl.findall("ROW"), 1):
+            for cell in row:
+                col = cell.tag.upper()
+                b64 = (cell.text or "").strip()
+                if not b64:
+                    continue
+                val = base64.b64decode(b64).decode("latin1")
+                if val == "":
+                    continue
+                checked_cells += 1
+
+                if (tname, col) == ("TMEP_INDICEPATRIMONIO", "DESCRIPCION") and len(val) > 1:
+                    violations.append(
+                        f"{tname}[{r_idx}].{col}: longitud {len(val)} excede varchar(1) de PostgreSQL ({val[:50]!r})"
+                    )
+                    continue
+
+                cinfo = tcols.get(col)
+                if not cinfo:
+                    continue
+                if is_subinv and (tname, col) in _SIE_ENCRYPTED_COLS:
+                    continue
+
+                ctype = cinfo["type"]
+                if ctype == "boolean":
+                    if val not in ("0", "1", "true", "false", "t", "f"):
+                        violations.append(
+                            f"{tname}[{r_idx}].{col} (boolean): valor inválido para PostgreSQL -> {val[:80]!r}"
+                        )
+                elif ctype in ("integer", "smallint", "bigint"):
+                    # SQLite exporta INSTITUCION_ID como '1.0' en TMEP_CONTRATACIONES cuando la columna tiene afinidad REAL
+                    if (tname, col) == ("TMEP_CONTRATACIONES", "INSTITUCION_ID") and re.fullmatch(r"\d+\.0", val):
+                        continue
+                    if not re.fullmatch(r"-?\d+", val):
+                        violations.append(
+                            f"{tname}[{r_idx}].{col} ({ctype}): valor inválido para PostgreSQL -> {val[:80]!r}"
+                        )
+                elif ctype in ("decimal", "float"):
+                    if not re.fullmatch(r"-?\d+(\.\d+)?", val):
+                        violations.append(
+                            f"{tname}[{r_idx}].{col} ({ctype}): valor inválido para PostgreSQL -> {val[:80]!r}"
+                        )
+
+    if violations:
+        raise RuntimeError(
+            "Validación estricta PostgreSQL SOCE falló en proceso.xml (evitando SQLSTATE[22P02]):\n  - "
+            + "\n  - ".join(violations)
+        )
+    return {"tables_checked": checked_tables, "non_empty_cells_checked": checked_cells}
+
+
+def verify_ushay_integrity(ushay_path: str, expected_integridad: str, orm_src_dir: str = "") -> dict:
     raw = open(ushay_path, "rb").read()
     if b"sercop" not in raw[:120]:
         raise RuntimeError("El archivo generado no contiene la firma cabecera 'info.ushay:...sercop'.")
@@ -1538,12 +1813,15 @@ def verify_ushay_integrity(ushay_path: str, expected_integridad: str) -> dict:
                 f"Huella INTEGRIDAD no coincide con oficial: {actual_int} != {expected_integridad}"
             )
 
+        pg_audit = validate_proceso_xml_postgres_types(xml_raw, orm_src_dir=orm_src_dir)
+
         return {
             "header": header.decode("ascii", errors="replace"),
             "task_code": task_code,
             "inner_files": names,
             "md5_count": len(actual_hashes),
             "integridad_sha512": actual_int,
+            "postgres_type_audit": pg_audit,
             "size_bytes": len(raw),
         }
 
@@ -1739,8 +2017,9 @@ def compile_pliego(
             with open(ushay_out, "wb") as f:
                 f.write(resp_ushay.read())
 
+            orm_src_dir = os.path.join(app_htdocs, "mfc-cliente", "src") if os.path.isdir(app_htdocs) else ""
             ushay_audit = (
-                verify_ushay_integrity(ushay_out, expected_integridad)
+                verify_ushay_integrity(ushay_out, expected_integridad, orm_src_dir=orm_src_dir)
                 if ext == ".ushay"
                 else {"size_bytes": os.path.getsize(ushay_out)}
             )

@@ -4,7 +4,7 @@ description: Compila pliegos oficiales del Módulo Facilitador de la Contrataci�
 license: MIT
 metadata:
   author: ushay-entidades-linux
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # SERCOP MFC Entidades (Linux) — Compilador CLI de Pliegos (`.ushay` + PDFs)
@@ -29,7 +29,10 @@ Permite a agentes de IA y usuarios de Linux compilar expedientes completos de co
    - Los subcriterios opcionales puntuables de Fase 2 (ej. localidad, mejoras técnicas MVD) deben ir **exclusivamente** en `evaluacion_puntaje.detalle_otros_parametros` (`TMEP_VALORACION_OTR`: `[{"nombre", "valor", "descripcion"}]`), **nunca** duplicados en `requisitos_minimos.otros_parametros`.
    - El compilador valida estrictamente en Python los rangos `MINIMO`, `MAXIMO` y `LIMITE` de `valoracion.xml` (cerrando el punto ciego en PHP de `ValidacionController`), salvo que exista resolución motivada bajo `Art. 84 RGLOSNCP` y se active explícitamente `"permitir_rango_personalizado": true`.
    - El compilador sanitiza automáticamente `<`, `>`, `<=` y `>=` a prosa Latin-1 compatible con la fuente `helvetica` de TCPDF para evitar tablas truncadas o glifos `?` en los PDFs.
-5. **Modo aislado por defecto (cero interferencia con `:6012`):**
+5. **Tipado estricto PostgreSQL del Portal SOCE (`TMEP_ESPE_TEC_VT`, `TMEP_MAT_PRES_REF`, `TMEP_INDICEPATRIMONIO`):**
+   - Aunque SQLite local permite cadenas arbitrarias en columnas `BOOLEAN` o `NUMERIC`, el Portal SOCE inserta `proceso.xml` en **PostgreSQL (`mfc.tmep_*`)** y lanza `SQLSTATE[22P02]` si recibe texto descriptivo en campos booleanos o decimales.
+   - En `datos_vigencia_tecnologica`, `recompra`, `reposicion_temporal`, `mantenimiento_preventivo` y `mantenimiento_correctivo` son casillas booleanas (`true` / `false`, exportadas como `'1'` / `'0'`), `tiempo_vida_util_anios` es entero (`5`), y únicamente `garantia_tecnica_fabricante` y `garantia_tecnica_vida_util` admiten texto libre. El compilador sanea entradas legadas y ejecuta automáticamente `validate_proceso_xml_postgres_types()` contra los 81 `*.orm.xml` de Doctrine antes de entregar el `.ushay`.
+6. **Modo aislado por defecto (cero interferencia con `:6012`):**
    - `mfc-entidades compile` corre en un sandbox temporal `/tmp/mfc_compile_*` leyendo `mfc.db` en modo solo lectura (`?mode=ro`). Pasa `--import-to-ui` únicamente si el usuario solicita explícitamente ver el pliego cargado dentro de su ventana web local `http://localhost:6012`.
 
 ---
