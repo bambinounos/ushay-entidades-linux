@@ -15,16 +15,36 @@ import gzip
 import hashlib
 import lzma
 import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
 
+ARCH_MAP = {
+    "x86_64": "amd64",
+    "amd64": "amd64",
+    "aarch64": "arm64",
+    "arm64": "arm64",
+}
+
+
+def detect_deb_arch() -> str:
+    machine = platform.machine().lower()
+    if machine not in ARCH_MAP:
+        raise RuntimeError(
+            f"Arquitectura '{machine}' no soportada por el runtime nativo Debian Bookworm + Sury PHP 5.6."
+        )
+    return ARCH_MAP[machine]
+
+
+DEB_ARCH = detect_deb_arch()
+
 REPOS = [
-    ("https://deb.debian.org/debian", "dists/bookworm/main/binary-amd64/Packages.xz"),
-    ("https://deb.debian.org/debian", "dists/bookworm-updates/main/binary-amd64/Packages.xz"),
-    ("https://deb.debian.org/debian-security", "dists/bookworm-security/main/binary-amd64/Packages.xz"),
-    ("https://packages.sury.org/php", "dists/bookworm/main/binary-amd64/Packages.gz"),
+    ("https://deb.debian.org/debian", f"dists/bookworm/main/binary-{DEB_ARCH}/Packages.xz"),
+    ("https://deb.debian.org/debian", f"dists/bookworm-updates/main/binary-{DEB_ARCH}/Packages.xz"),
+    ("https://deb.debian.org/debian-security", f"dists/bookworm-security/main/binary-{DEB_ARCH}/Packages.xz"),
+    ("https://packages.sury.org/php", f"dists/bookworm/main/binary-{DEB_ARCH}/Packages.gz"),
 ]
 
 ROOT_PACKAGES = [
@@ -263,6 +283,30 @@ def extract_rootfs(deb_paths: list, rootfs_dir: str) -> None:
 
     for deb in deb_paths:
         subprocess.run(["dpkg-deb", "-x", deb, rootfs_dir], check=True)
+
+    # Garantizar usrmerge intacto si dpkg-deb reemplazó algún symlink raíz por directorio
+    for link_name, target in (
+        ("bin", "usr/bin"),
+        ("sbin", "usr/sbin"),
+        ("lib", "usr/lib"),
+        ("lib64", "usr/lib64"),
+    ):
+        lp = os.path.join(rootfs_dir, link_name)
+        tp = os.path.join(rootfs_dir, target)
+        if os.path.exists(lp) and not os.path.islink(lp):
+            os.makedirs(tp, exist_ok=True)
+            for item in os.listdir(lp):
+                shutil.copytree(
+                    os.path.join(lp, item),
+                    os.path.join(tp, item),
+                    symlinks=True,
+                    dirs_exist_ok=True,
+                ) if os.path.isdir(os.path.join(lp, item)) and not os.path.islink(os.path.join(lp, item)) else shutil.move(
+                    os.path.join(lp, item),
+                    os.path.join(tp, item),
+                )
+            shutil.rmtree(lp)
+            os.symlink(target, lp)
 
     sh_path = os.path.join(rootfs_dir, "usr/bin/sh")
     if not os.path.exists(sh_path) and os.path.exists(os.path.join(rootfs_dir, "usr/bin/dash")):

@@ -102,6 +102,8 @@ prepare_native_dirs() {
 
     if command -v sqlite3 >/dev/null 2>&1 && [ -f "$MFC_DATA_DIR/db/mfc.db" ]; then
         sqlite3 "$MFC_DATA_DIR/db/mfc.db" "DELETE FROM TMEP_CHK_ARCH;" 2>/dev/null || true
+    elif command -v python3 >/dev/null 2>&1 && [ -f "$MFC_DATA_DIR/db/mfc.db" ]; then
+        python3 -c 'import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); c.execute("DELETE FROM TMEP_CHK_ARCH"); c.commit(); c.close()' "$MFC_DATA_DIR/db/mfc.db" 2>/dev/null || true
     fi
 
     rm -rf "$app_htdocs/mfc-cliente/app/db" \
