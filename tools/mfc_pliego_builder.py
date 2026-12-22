@@ -1738,7 +1738,7 @@ def validate_proceso_xml_postgres_types(xml_raw: str, orm_src_dir: str = "") -> 
                 b64 = (cell.text or "").strip()
                 if not b64:
                     continue
-                val = base64.b64decode(b64).decode("latin1")
+                val = base64.b64decode(b64).decode("utf-8", errors="replace")
                 if val == "":
                     continue
                 checked_cells += 1
