@@ -46,7 +46,7 @@ def find_installer(repo_root: str, explicit_path: str = None) -> str:
     raise FileNotFoundError(
         "No se encontró setup_mfc_*.zip ni setup_mfc_*.msi.\n"
         "Coloque el archivo ZIP oficial del SERCOP en la raíz de este repositorio "
-        "o páselo con --input /ruta/a/setup_mfc_1.16.0_win8_11.zip"
+        "o páselo con --input /ruta/a/setup_mfc_1.17.0_win8_11.zip"
     )
 
 

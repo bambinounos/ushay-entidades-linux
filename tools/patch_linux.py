@@ -55,11 +55,11 @@ def patch_default_controller(default_ctrl_path: str) -> None:
 
     patches_applied = 0
 
-    # 1. Eliminar bloqueo de Microsoft Edge y scraping lento a learn.microsoft.com
+    # 1. Eliminar bloqueo de Microsoft Edge y consulta remota (v1.16.x y v1.17.x+)
     browser_regex = re.compile(
         r"\$ua\s*=\s*\$this->getBrowser\(\);\s*"
         r"\$navegadorCompatible\s*=\s*true;\s*"
-        r"\$url\s*=\s*'https://learn\.microsoft\.com/[^']+';.*?"
+        r"(?:\$url\s*=\s*'https://learn\.microsoft\.com/[^']+';|(?://[^\n]*\n\s*)*\$browserVersion\s*=\s*\$this->obtenerVersionMinimaEdge\(\);).*?"
         r"else\s*\{\s*\$navegadorCompatible\s*=\s*false;\s*\}",
         re.DOTALL,
     )
@@ -138,12 +138,21 @@ def patch_default_controller(default_ctrl_path: str) -> None:
         )
         patches_applied += 1
 
-    # 7. Evitar falso positivo de revisionChkArch() tras sincronizar feriados.xml vía SOAP
-    feriados_save = "if (file_put_contents($xmlPath, urlencode($dom->saveXML()))) {"
-    if feriados_save in content:
+    # 7. Evitar falso positivo de revisionChkArch() tras sincronizar feriados.xml vía SOAP (v1.16.x y v1.17.x+)
+    feriados_save_v117 = "$this->escribirFeriados($ruta, $combinado['contenido']);"
+    feriados_save_v116 = "if (file_put_contents($xmlPath, urlencode($dom->saveXML()))) {"
+    if feriados_save_v117 in content:
         content = content.replace(
-            feriados_save,
-            feriados_save
+            feriados_save_v117,
+            feriados_save_v117
+            + "\n            try { $this->getDoctrine()->getManager()->getConnection()->executeUpdate('DELETE FROM TMEP_CHK_ARCH'); } catch (\\Exception $e) {}",
+            1,
+        )
+        patches_applied += 1
+    elif feriados_save_v116 in content:
+        content = content.replace(
+            feriados_save_v116,
+            feriados_save_v116
             + "\n                try { $this->getDoctrine()->getManager()->getConnection()->executeUpdate('delete from TMEP_CHK_ARCH'); } catch (\\Exception $e) {}",
             1,
         )

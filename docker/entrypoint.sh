@@ -26,10 +26,12 @@ if [ ! -f /data/db/mfc.db ]; then
     cp -a /opt/mfc-seed/db/mfc.db /data/db/mfc.db
 fi
 
-# 2. Inicializar catálogos XML (y actualizar si la imagen trae archivos nuevos)
-if [ ! -f /data/xml/version.xml ]; then
-    echo "[MFC-Linux] Inicializando catálogos XML del SERCOP..."
-    cp -a /opt/mfc-seed/xml/. /data/xml/
+# 2. Inicializar catálogos XML (y actualizar todos los catálogos si cambió la versión MFC)
+SEED_VER="$(sed -n 's/.*<version[^>]*>[[:space:]]*\([^<[:space:]]*\)[[:space:]]*<\/version>.*/\1/p' /opt/mfc-seed/xml/version.xml 2>/dev/null | head -n 1)"
+LIVE_VER="$(sed -n 's/.*<version[^>]*>[[:space:]]*\([^<[:space:]]*\)[[:space:]]*<\/version>.*/\1/p' /data/xml/version.xml 2>/dev/null | head -n 1)"
+if [ ! -f /data/xml/version.xml ] || { [ -n "$SEED_VER" ] && [ "$SEED_VER" != "$LIVE_VER" ]; }; then
+    echo "[MFC-Linux] Sincronizando catálogos XML oficiales del SERCOP (${LIVE_VER:-inicial} -> ${SEED_VER})..."
+    cp -af /opt/mfc-seed/xml/. /data/xml/
 else
     # Copiar únicamente archivos XML nuevos que no existan aún en el volumen
     cp -an /opt/mfc-seed/xml/. /data/xml/ || true

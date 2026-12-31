@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ushay-mfc-entidades:1.16.0
+    image: ushay-mfc-entidades:1.17.0
     container_name: ushay-mfc-entidades
     restart: unless-stopped
     # Escucha exclusivamente en 127.0.0.1 por seguridad (MFC no tiene login web)

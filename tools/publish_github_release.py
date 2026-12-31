@@ -14,25 +14,25 @@ import urllib.error
 import urllib.request
 
 REPO_SLUG = os.environ.get("GITHUB_REPO", "bambinounos/ushay-entidades-linux")
-TAG = os.environ.get("RELEASE_TAG", "v1.0.0")
+TAG = os.environ.get("RELEASE_TAG", "v1.2.0")
 
-RELEASE_NOTES = """## 🇪🇨 MFC / USHAY - Entidades para Linux (`v1.0.0` — Compatible con SERCOP `v1.16.0`)
+RELEASE_NOTES = """## 🇪🇨 MFC / USHAY - Entidades para Linux (`v1.2.0` — Compatible con SERCOP `v1.17.0` x86_64 & ARM64)
 
-Primera versión pública para la comunidad ecuatoriana que permite ejecutar de forma **100% nativa en Linux (sin Wine ni máquinas virtuales)** el **Módulo Facilitador de la Contratación Pública — Entidades Contratantes (`v1.16.0`)** del SERCOP, manteniendo **100% de compatibilidad binaria y criptográfica** con el Portal **SOCE (`compraspublicas.gob.ec`)**.
+Versión para la comunidad ecuatoriana que permite ejecutar de forma **100% nativa en Linux `x86_64` y `ARM64 / aarch64` (sin Wine ni máquinas virtuales)** el **Módulo Facilitador de la Contratación Pública — Entidades Contratantes (`v1.17.0`)** del SERCOP, manteniendo **100% de compatibilidad binaria y criptográfica** con el Portal **SOCE (`compraspublicas.gob.ec`)**.
 
 ### ✨ Lo más destacado
 - **Doble motor de ejecución (`./install.sh`):**
   - **Modo Nativo Portable (`--mode native`, por defecto):** corre en espacio de usuario con `Bubblewrap + Apache 2.4 + PHP 5.6.40` sobre `OpenSSL 3` y `systemd --user` (`~15 MB` de RAM, **sin requerir Docker ni permisos `sudo`**).
   - **Modo Contenedor (`--mode docker`):** listo con `Dockerfile` (`debian:bookworm-slim` + Sury PHP 5.6) y `docker-compose.yml`.
-- **Extractor MSI nativo (`tools/extract_msi.py`):** desempaqueta los `6.206` archivos del `setup_mfc_1.16.0_win8_11.zip` oficial en Linux usando Python 3 + `7z` (sin redistribuir binarios con copyright estatal).
+- **Extractor MSI nativo (`tools/extract_msi.py`):** desempaqueta los `6.121` archivos del `setup_mfc_1.17.0_win8_11.zip` oficial en Linux usando Python 3 + `7z` (sin redistribuir binarios con copyright estatal).
 - **100% de compatibilidad con el Portal SOCE:**
-  - Preserva al bit la huella oficial `SHA-512` de `TMEP_CONTRATACIONES.INTEGRIDAD` (`066bdbbf...`).
+  - Preserva al bit la huella oficial `SHA-512` de `TMEP_CONTRATACIONES.INTEGRIDAD` (`38d369ba...`).
   - Cifrado `MCRYPT_RIJNDAEL_128` CBC intacto en presupuestos de Subasta Inversa Electrónica y formato `.ushay` / `pac.zip`.
-  - Sincronización SOAP y SFTP verificada en vivo contra `compraspublicas.gob.ec` (descarga de PAC 2026, siglas institucionales, versión vigente y feriados nacionales).
+  - Sincronización SOAP y SFTP verificada en vivo contra `compraspublicas.gob.ec` (descarga de PAC, siglas institucionales, versión vigente y feriados nacionales).
 - **Sin bloqueo a Microsoft Edge + Fix de `TMEP_CHK_ARCH`:** funciona en Firefox, Chrome, Chromium, Brave, modo WebApp de escritorio y automatización con Playwright en `< 40 ms`, corrigiendo además el bloqueo de parametrización tras actualizar feriados.
 
 ### 🚀 Instalación rápida
-1. Descargue `ushay-entidades-linux-v1.0.0.tar.gz` (o clone el repositorio) y coloque `setup_mfc_1.16.0_win8_11.zip` del SERCOP en la carpeta o en `~/Descargas`.
+1. Descargue `ushay-entidades-linux-v1.2.0.tar.gz` (o clone el repositorio) y coloque `setup_mfc_1.17.0_win8_11.zip` del SERCOP en la carpeta o en `~/Descargas`.
 2. Ejecute:
    ```bash
    chmod +x install.sh
@@ -81,7 +81,7 @@ def main() -> int:
             {
                 "tag_name": TAG,
                 "target_commitish": "main",
-                "name": f"{TAG} — MFC Entidades (SERCOP v1.16.0) Nativo en Linux & Docker",
+                "name": f"{TAG} — MFC Entidades (SERCOP v1.17.0) Nativo en Linux x86_64/ARM64 & Docker",
                 "body": RELEASE_NOTES,
                 "draft": False,
                 "prerelease": False,

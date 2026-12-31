@@ -133,6 +133,7 @@ WantedBy=default.target
 EOF
     if command -v systemctl >/dev/null 2>&1; then
         systemctl --user daemon-reload >/dev/null 2>&1 || true
+        systemctl --user enable mfc-entidades.service >/dev/null 2>&1 || true
     fi
 fi
 

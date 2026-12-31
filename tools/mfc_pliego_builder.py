@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Compilador Híbrido Ultrarrápido de Pliegos MFC - Entidades (SERCOP v1.16.0)
+Compilador Híbrido Ultrarrápido de Pliegos MFC - Entidades (SERCOP v1.17.0)
 ===========================================================================
 Herramienta CLI nativa para Linux (compatible con agentes IA y automatización)
 que convierte un expediente JSON estructurado en:
   1. Archivo oficial `contratacion_<tipo>.ushay` (100% compatible con Portal SOCE,
-     huella SHA-512 INTEGRIDAD oficial de Windows v1.16.0, cifrado Rijndael-128
+     huella SHA-512 INTEGRIDAD oficial de Windows v1.17.0, cifrado Rijndael-128
      en Subasta Inversa y manifiesto MD5 zip.info).
   2. Reportes PDF oficiales generados por el motor TCPDF interno de SERCOP
      (Pliego Condiciones Particulares, Especificaciones Técnicas / TDR y Partidas PAC).
@@ -511,6 +511,10 @@ def populate_sqlite_pliego(
     # 1. Entidad Contratante (usar override del JSON o la ya copiada de mfc.db)
     if "institucion" in spec and spec["institucion"]:
         inst_in = spec["institucion"]
+        prev_inst = cur.execute("SELECT RUC FROM TMEP_INSTITUCIONES LIMIT 1").fetchone()
+        if prev_inst and str(prev_inst["RUC"] or "").strip() != str(inst_in["ruc"]).strip():
+            cur.execute("DELETE FROM TMEP_PAC_SOCE")
+        tiene_del = 1 if inst_in.get("tiene_delegado") else 0
         cur.execute("DELETE FROM TMEP_INSTITUCIONES")
         cur.execute(
             """INSERT INTO TMEP_INSTITUCIONES (
@@ -518,8 +522,9 @@ def populate_sqlite_pliego(
                 PROVINCIA_NOMBRE, CANTON_NOMBRE, PARROQUIA_NOMBRE,
                 CALLE_PRINCIPAL, INTERSECCION, NUMERO, REFERENCIAS_CERCANAS,
                 CEDULA_MAX_AUTOR, NOMBRE_MAX_AUTOR, CARGO_MAX_AUTOR,
-                TIENE_DELEGADO, ESIGEF, PREFIJO
-            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)""",
+                TIENE_DELEGADO, CEDULA_DELEGADO, NOMBRE_DELEGADO, CARGO_DELEGADO,
+                NUMERO_RESOLUCION, FECHA_RESOLUCION, ESIGEF, PREFIJO
+            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 inst_in["ruc"],
                 inst_in["nombre"],
@@ -536,6 +541,12 @@ def populate_sqlite_pliego(
                 inst_in["cedula_maxima_autoridad"],
                 inst_in["nombre_maxima_autoridad"],
                 inst_in["cargo_maxima_autoridad"],
+                tiene_del,
+                inst_in.get("cedula_delegado") if tiene_del else None,
+                inst_in.get("nombre_delegado") if tiene_del else None,
+                inst_in.get("cargo_delegado") if tiene_del else None,
+                inst_in.get("numero_resolucion") if tiene_del else None,
+                inst_in.get("fecha_resolucion") if tiene_del else None,
                 1 if inst_in.get("esigef") else 0,
                 inst_in["prefijo"],
             ),
@@ -597,10 +608,12 @@ def populate_sqlite_pliego(
     func = proc.get("funcionario_area_requirente", {})
 
     # 3. TMEP_REQUERIMIENTOS
+    tipo_bien_serv = proc.get("tipo_bien_servicio", "NOR" if "SIE" in tipo_contratacion else "NONOR")
     cur.execute(
         """INSERT INTO TMEP_REQUERIMIENTOS (
             CONTRATACION_ID, TIPO_COMPRA, TIPO_CONTRATACION, JUSTIFICACION_TIPO_CONTRATACION,
             AREA_REQUIRENTE, CED_RESP_AREA, NOMB_RESP_AREA,
+            CED_RESP_SOLICITUD, RESP_SOLICITUD, CED_RESP_APROBACION, RESP_APROBACION,
             OBJETO_CONTRATACION, ANTECEDENTES, SIT_ACTUAL, DESC_PROCESO,
             TIPO_BIEN_SERVICIO, PLAZO_EJEC, UNIDAD_PLAZO_EJEC, TIPO_PLAZ_EJEC, TIPO_PLAZ_EJEC_NOMBRE,
             VIGENCIA_OFERTA, TIPO_AJUD, REAJ_PREC, FORMU_REAJ_PREC,
@@ -613,6 +626,7 @@ def populate_sqlite_pliego(
         ) VALUES (
             ?, ?, ?, ?,
             ?, ?, ?,
+            ?, ?, ?, ?,
             ?, ?, ?, ?,
             ?, ?, 'D', ?, ?,
             ?, ?, ?, ?,
@@ -631,11 +645,15 @@ def populate_sqlite_pliego(
             func.get("area", "ÁREA REQUIRENTE INSTITUCIONAL"),
             func.get("cedula", inst["CEDULA_MAX_AUTOR"]),
             func.get("nombre", inst["NOMBRE_MAX_AUTOR"]),
+            func.get("cedula_solicitud", func.get("cedula", inst["CEDULA_MAX_AUTOR"])),
+            func.get("nombre_solicitud", func.get("nombre", inst["NOMBRE_MAX_AUTOR"])),
+            func.get("cedula_aprobacion", inst["CEDULA_MAX_AUTOR"]),
+            func.get("nombre_aprobacion", inst["NOMBRE_MAX_AUTOR"]),
             proc["objeto_contratacion"],
             proc.get("antecedentes", proc["objeto_contratacion"]),
             proc.get("situacion_actual", proc["objeto_contratacion"]),
             proc.get("descripcion_proceso", proc["objeto_contratacion"]),
-            proc.get("tipo_bien_servicio", "NOR" if "SIE" in tipo_contratacion else "NONOR"),
+            tipo_bien_serv,
             int(proc.get("plazo_ejecucion_dias", 30)),
             inicio_cod,
             inicio_nombre,
@@ -688,7 +706,47 @@ def populate_sqlite_pliego(
         if pac_row:
             clave_pac = pac_row["CLAVE"]
         else:
-            clave_pac = f"{num_partida}.{cpc9}.7004.{datetime.datetime.now().strftime('%d.%m.%Y.%H.%M.%S')}.{idx}"
+            tcompra_map = {
+                "BIE": ("7004", "BIEN"),
+                "OBR": ("7005", "OBRAS"),
+                "SER": ("7006", "SERVICIO"),
+                "CON": ("7007", "CONSULTORÍA"),
+            }
+            tc_cod, tc_des = tcompra_map.get(tipo_compra, ("7004", "BIEN"))
+            proc_soce_map = {
+                "BIE.SIE": ("27", "SUBASTA INVERSA ELECTRONICA"),
+                "FAR.SIE": ("27", "SUBASTA INVERSA ELECTRONICA"),
+                "SER.SIE": ("15", "SUBASTA INVERSA ELECTRONICA"),
+                "BIE.LCT": ("29", "LICITACION"),
+                "SER.LCT": ("7", "LICITACION"),
+                "SEG.LCTS": ("50", "LICITACION DE SEGUROS"),
+                "OBR.LCT": ("10", "LICITACION"),
+                "CON.CP": ("42", "CONCURSO PUBLICO"),
+            }
+            p_cod, p_nom = proc_soce_map.get(
+                tipo_contratacion,
+                ("27" if "SIE" in tipo_contratacion else "29", cat_pliego_nombre.upper()),
+            )
+            if tipo_compra in ("OBR", "CON"):
+                prod_cod, prod_nom = ("7052", "NO APLICA")
+            elif str(tipo_bien_serv).upper() == "NOR":
+                prod_cod, prod_nom = ("7050", "NORMALIZADO")
+            else:
+                prod_cod, prod_nom = ("7051", "NO NORMALIZADO")
+            tp_in = str(
+                part.get(
+                    "tipo_presupuesto",
+                    "PROYECTO DE INVERSION" if proc.get("proyecto_inversion", True) else "GASTO CORRIENTE",
+                )
+            ).upper()
+            if "CORRIENTE" in tp_in or part.get("tipo_presupuesto_cod") == "7003":
+                tpres_cod, tpres_nom = ("7003", "GASTO CORRIENTE")
+            else:
+                tpres_cod, tpres_nom = ("7002", "PROYECTO DE INVERSIÓN")
+            c1 = 1 if part.get("cuatrimestre1", True) else 0
+            c2 = 1 if part.get("cuatrimestre2", True) else 0
+            c3 = 1 if part.get("cuatrimestre3", True) else 0
+            clave_pac = f"{num_partida}.{cpc9}.{tc_cod}.{datetime.datetime.now().strftime('%d.%m.%Y.%H.%M.%S')}.{idx}"
             cur.execute(
                 """INSERT INTO TMEP_PAC_SOCE (
                     CLAVE, PARTIDA, CPC, CPC_DESC, TIPO_COMPRA_COD, TIPO_COMPRA_DES,
@@ -697,17 +755,26 @@ def populate_sqlite_pliego(
                     TIPO_REGIMEN_COD, TIPO_REGIMEN, FONDOS_BID,
                     TIPO_PRESUPUESTO_COD, TIPO_PRESUPUESTO, TIPO_PRODUCTO_COD, TIPO_PRODUCTO,
                     PROCEDIMIENTO_COD, PROCEDIMIENTO, CONSOLIDADO
-                ) VALUES (?, ?, ?, ?, '7004', ?, ?, 1, 'unidad', ?, ?, 1, 1, 1, '7000', 'COMUN', 0, '7002', 'PROYECTO DE INVERSION', '7051', 'NO NORMALIZADO', '7', ?, 0)""",
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'unidad', ?, ?, ?, ?, ?, '7000', 'COMUN', 0, ?, ?, ?, ?, ?, ?, 0)""",
                 (
                     clave_pac,
                     num_partida,
                     cpc9,
                     cpc9_info["cpc9_desc"],
-                    "BIEN" if tipo_compra == "BIE" else "SERVICIO",
+                    tc_cod,
+                    tc_des,
                     desc_partida,
                     f"{valor_pac:.5f}",
                     f"{valor_pac:.5f}",
-                    cat_pliego_nombre.upper(),
+                    c1,
+                    c2,
+                    c3,
+                    tpres_cod,
+                    tpres_nom,
+                    prod_cod,
+                    prod_nom,
+                    p_cod,
+                    p_nom,
                 ),
             )
 
@@ -973,6 +1040,16 @@ def populate_sqlite_pliego(
     dir_ent = cp.get("direccion_entrega_ofertas", {})
     dir_ape = cp.get("direccion_apertura_ofertas", {})
 
+    mfc_version = "1.17.0"
+    ver_xml_path = os.path.join(xml_dir, "version.xml")
+    if os.path.isfile(ver_xml_path):
+        m_ver = re.search(
+            r"<version[^>]*>\s*([^<\s]+)\s*</version>",
+            open(ver_xml_path, "r", encoding="utf-8", errors="replace").read(),
+        )
+        if m_ver:
+            mfc_version = m_ver.group(1).strip()
+
     cur.execute(
         """INSERT INTO TMEP_PLIEGOS (
             REQUERIMIENTO_ID, CODIGO_PROCESO, PRESUPUESTO_REFERENCIAL_NUMEROS, PRESUPUESTO_REFERENCIAL_LETRAS,
@@ -983,13 +1060,14 @@ def populate_sqlite_pliego(
             OBLIGACIONES_ADICIONALES_CONTRATANTE, OBLIGACIONES_ADICIONALES_CONTRATISTA,
             OBLIGACIONES_ADICIONALES_ADJUDICATARIO, CONDICION_ADICIONAL_PRECIO_OFERTA,
             TIENE_EXTRANJERO, DESCRIPCION_PLAZO_TERMINO_RECEPCION
-        ) VALUES (?, ?, ?, ?, ?, '1.16.0', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 0, ?)""",
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 0, ?)""",
         (
             req_id,
             codigo_proceso,
             f"{prt_total:.5f}",
             letras,
             f"{anticipo_pct:.2f}",
+            mfc_version,
             cp.get("provincia_cod", inst["PROVINCIA_COD"]),
             cp.get("canton_cod", inst["CANTON_COD"]),
             cp.get("parroquia_cod", inst["PARROQUIA_COD"]),
@@ -1277,6 +1355,7 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
         ).fetchall()
 
         stage_dates = {}
+        stage_conv = {}
         for det in detalles:
             orden = int(det["ORDEN"])
             conv_flag = (det["CONVALIDACION"] or "").strip().upper()
@@ -1302,6 +1381,10 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
                     max_val = int(det["MAXIMO"]) if str(det["MAXIMO"] or "").isdigit() and int(det["MAXIMO"]) > 0 else None
                     add_days = min_val if (max_val and min_val >= max_val) else max(min_val, 1)
                     st_d = next_business_day(base_date, add_days, holidays)
+                    if (orden - 1) in stage_dates and stage_conv.get(orden - 1) == conv_flag:
+                        prev_branch_next = next_business_day(stage_dates[orden - 1][0], 1, holidays)
+                        if st_d < prev_branch_next:
+                            st_d = prev_branch_next
                     st_h = hora_etapa
                 elif tipo_min in ("H", "M"):
                     bh, bm = [int(x) for x in base_hora.split(":")[:2]]
@@ -1317,6 +1400,7 @@ def populate_cronograma_and_valoracion_sqlite(sandbox_dir: str, contra_id: int, 
                     st_h = hora_etapa
 
             stage_dates[orden] = (st_d, st_h)
+            stage_conv[orden] = conv_flag
             if orden == 1:
                 num_dias = None
             else:
@@ -1496,7 +1580,7 @@ class EphemeralMfcServer:
         rootfs: str,
         app_htdocs_template: str,
         sandbox_dir: str,
-        docker_image: str = "ushay-mfc-entidades:1.16.0",
+        docker_image: str = "ushay-mfc-entidades:1.17.0",
     ):
         self.engine = engine
         self.rootfs = rootfs
@@ -1888,7 +1972,7 @@ def compile_pliego(
     import_to_ui: bool = False,
     live_url: str = "http://localhost:6012/mfc-cliente/web",
     requested_engine: str = "auto",
-    docker_image: str = "ushay-mfc-entidades:1.16.0",
+    docker_image: str = "ushay-mfc-entidades:1.17.0",
     auto_split_grouped: bool = True,
 ) -> dict:
     t0 = time.time()

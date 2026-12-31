@@ -2,6 +2,18 @@
 
 Todos los cambios notables de `ushay-entidades-linux` se documentan en este archivo.
 
+## [v1.2.0] - 2026-12-31
+
+### Compatibilidad Oficial SERCOP `MFC v1.17.0` (PIE 2027) y Soporte Nativo ARM64 (`aarch64`)
+- **Actualización a SERCOP `MFC v1.17.0` (`setup_mfc_1.17.0_win8_11.zip`):**
+  - Extracción íntegra de los `6.121` archivos del paquete oficial `v1.17.0` (vigente desde el 31 de diciembre de 2026) y preservación de su huella canónica `SHA-512` `TMEP_CONTRATACIONES.INTEGRIDAD` (`38d369ba897ffd9b...3a98f637643d8cb9`).
+  - Adaptación de `tools/patch_linux.py` a la nueva arquitectura refactorizada de `DefaultController.php` (`VersionEdgeUtil`, `ActualizacionUtil`, `FeriadosUtil`), manteniendo el desbloqueo multi-navegador y la limpieza automática de `TMEP_CHK_ARCH` tras sincronizar feriados vía SOAP (`aplicarFeriados()`).
+  - Sincronización automática de los 24 catálogos XML oficiales (incluyendo `parametros.xml` con el Presupuesto Inicial del Estado `50213090356.86`, `montos.xml` y `feriados.xml`) e invalidación de caché Symfony en `bin/mfc-entidades` y `docker/entrypoint.sh` al detectar cambio de versión en `version.xml`, preservando intacta la base de datos SQLite `mfc.db` y adjuntos del usuario.
+- **Compilador CLI `mfc-entidades compile` (`tools/mfc_pliego_builder.py`):**
+  - Lectura dinámica de la versión instalada desde `xml/version.xml` para poblar `TMEP_PLIEGOS.CIUDAD_CONVOCATORIA` y validación estricta de tipos PostgreSQL SOCE.
+- **Soporte nativo `ARM64 / aarch64` y autoarranque `systemd --user`:**
+  - Construcción nativa del runtime portable Debian Bookworm + Sury PHP 5.6 + Apache 2.4 en arquitecturas `amd64` y `arm64`, con habilitación automática del servicio de usuario `mfc-entidades.service`.
+
 ## [v1.0.0] - 2026-12-09
 
 ### Lanzamiento Inicial para la Comunidad

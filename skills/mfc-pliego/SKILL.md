@@ -1,10 +1,10 @@
 ---
 name: mfc-pliego
-description: Compila pliegos oficiales del Módulo Facilitador de la Contratación Pública - Entidades (SERCOP MFC v1.16.0) en Linux directamente desde un archivo JSON estructurado en ~5 segundos mediante `mfc-entidades compile`, sin usar navegador ni clics manuales. Genera el archivo criptográfico `.ushay` 100% compatible con el Portal SOCE (huella SHA-512 oficial de Windows v1.16.0, cifrado Rijndael-128 de presupuesto en Subasta Inversa y manifiesto MD5 `zip.info`) junto con los reportes PDF oficiales en TCPDF. Aplica automáticamente el desglose atómico de sub-ítems (`1.1`, `1.2`, `1.3`...) para facilitar la calificación Cumple/No Cumple en USHAY. Úsalo cuando el usuario pida "generar pliego ushay", "compilar pliego MFC", "crear archivo .ushay", "pasar especificaciones/TDR a pliego SERCOP" o "armar pliego de subasta/licitación/consultoría".
+description: Compila pliegos oficiales del Módulo Facilitador de la Contratación Pública - Entidades (SERCOP MFC v1.17.0) en Linux directamente desde un archivo JSON estructurado en ~5 segundos mediante `mfc-entidades compile`, sin usar navegador ni clics manuales. Genera el archivo criptográfico `.ushay` 100% compatible con el Portal SOCE (huella SHA-512 oficial de Windows v1.17.0, cifrado Rijndael-128 de presupuesto en Subasta Inversa y manifiesto MD5 `zip.info`) junto con los reportes PDF oficiales en TCPDF. Aplica automáticamente el desglose atómico de sub-ítems (`1.1`, `1.2`, `1.3`...) para facilitar la calificación Cumple/No Cumple en USHAY. Úsalo cuando el usuario pida "generar pliego ushay", "compilar pliego MFC", "crear archivo .ushay", "pasar especificaciones/TDR a pliego SERCOP" o "armar pliego de subasta/licitación/consultoría".
 license: MIT
 metadata:
   author: ushay-entidades-linux
-  version: "1.1.2"
+  version: "1.2.0"
 ---
 
 # SERCOP MFC Entidades (Linux) — Compilador CLI de Pliegos (`.ushay` + PDFs)

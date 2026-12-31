@@ -1,12 +1,12 @@
-# Especificación Técnica: Arquitectura Interna y Formato `.ushay` (`MFC - Entidades v1.16.0`)
+# Especificación Técnica: Arquitectura Interna y Formato `.ushay` (`MFC - Entidades v1.17.0`)
 
-Este documento detalla la arquitectura interna del **Módulo Facilitador de la Contratación Pública — Entidades Contratantes (`MFC v1.16.0`)** del SERCOP (Ecuador) y documenta cómo `ushay-entidades-linux` garantiza **100% de paridad binaria y criptográfica** con las instalaciones oficiales sobre Windows.
+Este documento detalla la arquitectura interna del **Módulo Facilitador de la Contratación Pública — Entidades Contratantes (`MFC v1.17.0`)** del SERCOP (Ecuador) y documenta cómo `ushay-entidades-linux` garantiza **100% de paridad binaria y criptográfica** con las instalaciones oficiales sobre Windows.
 
 ---
 
 ## 1. Arquitectura Real del Instalador Oficial
 
-El archivo `setup_mfc_1.16.0_win8_11.msi` (generado con Advanced Installer 22.3) contiene `6.206` archivos distribuidos en tres bloques principales:
+El archivo `setup_mfc_1.17.0_win8_11.msi` contiene `6.121` archivos distribuidos en tres bloques principales:
 
 1. **`apache/` y `php/` (Win32 — descartados en Linux):**
    Servidor portable Apache 2.4.6 (32 bits) escuchando en `127.0.0.1:6012` y PHP 5.5.6 (`php5ts.dll`) con extensiones `pdo_sqlite`, `sqlite3`, `mcrypt`, `ssh2`, `soap`, `curl`, `gd`, `mbstring`, `openssl`, `xsl`, `xmlrpc` y `bz2`.
@@ -40,7 +40,7 @@ Archivo ZIP estándar con dos entradas en la raíz:
 ### 2.2 Exportación de Pliegos (`contratacion_<tipo>.ushay`) y Calificaciones (`calificacion_<tipo>.ushay`)
 
 1. **Construcción del ZIP interno (`$tmpZip`):**
-   - `proceso.xml`: cabecera `<?xml version="1.0" encoding="ISO-8859-1"?>` con `<CONTENIDO><VERSION>base64(1.16.0)</VERSION>...<TABLE NAME="..."><ROW><COL>base64(valor)</COL></ROW></TABLE></CONTENIDO>`.
+   - `proceso.xml`: cabecera `<?xml version="1.0" encoding="ISO-8859-1"?>` con `<CONTENIDO><VERSION>base64(1.17.0)</VERSION>...<TABLE NAME="..."><ROW><COL>base64(valor)</COL></ROW></TABLE></CONTENIDO>`.
    - Archivos adjuntos registrados en `TMEP_ARCHIVOS` y logotipo institucional (`TMEP_INSTITUCIONES.LOGO_PATH`).
    - `zip.info`: código de operación de 1 carácter (`"G"` = Pliego Generado, `"W"` = Borrador, `"C"` = Calificación) seguido del `base64_encode` de los hashes `md5_file` separados por un espacio (`" "`):
      ```text
@@ -80,7 +80,7 @@ $integridad = hash("sha512", serialize($this->Map($destino, true)));
 
 - **Riesgo de portabilidad ingenua:** Si se edita directamente cualquier archivo dentro de `src/` para adaptarlo a Linux (o si Git convierte finales de línea `CRLF` a `LF`), los tamaños de archivo cambian y el campo `<INTEGRIDAD>` exportado dentro de `proceso.xml` difiere del esperado por el SERCOP.
 - **Solución implementada en `ushay-entidades-linux`:**
-  `tools/extract_msi.py` calcula la huella `SHA-512` exacta sobre el árbol `src/` recién extraído del MSI oficial **antes de tocar un solo byte** (`066bdbbf2c55897407aab22f336529a79b7e33c4142ea2f46fe70fe1e285c152fd45511c85c20f4d0028c24ba7957989e0ca73b9a3d2d390c475660c04bfb79e` en `v1.16.0`), y `tools/patch_linux.py` inyecta esa constante canónica en `exportZipAction()`.
+  `tools/extract_msi.py` calcula la huella `SHA-512` exacta sobre el árbol `src/` recién extraído del MSI oficial **antes de tocar un solo byte** (`38d369ba897ffd9ba901fc1104e45e8ced51c57c27923f4937b730209b5eb7a534ede104c92af7429f0ab3f3873c510619ddded304afbcc63a98f637643d8cb9` en `v1.17.0`), y `tools/patch_linux.py` inyecta esa constante canónica en `exportZipAction()`.
 
 ---
 

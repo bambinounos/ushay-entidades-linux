@@ -89,8 +89,17 @@ prepare_native_dirs() {
     fi
 
     if [ -d "$seed_dir/xml" ]; then
-        if [ ! -f "$MFC_DATA_DIR/xml/version.xml" ]; then
-            cp -a "$seed_dir/xml/." "$MFC_DATA_DIR/xml/"
+        local seed_ver=""
+        local live_ver=""
+        if [ -f "$seed_dir/xml/version.xml" ]; then
+            seed_ver="$(sed -n 's/.*<version[^>]*>[[:space:]]*\([^<[:space:]]*\)[[:space:]]*<\/version>.*/\1/p' "$seed_dir/xml/version.xml" 2>/dev/null | head -n 1)"
+        fi
+        if [ -f "$MFC_DATA_DIR/xml/version.xml" ]; then
+            live_ver="$(sed -n 's/.*<version[^>]*>[[:space:]]*\([^<[:space:]]*\)[[:space:]]*<\/version>.*/\1/p' "$MFC_DATA_DIR/xml/version.xml" 2>/dev/null | head -n 1)"
+        fi
+        if [ ! -f "$MFC_DATA_DIR/xml/version.xml" ] || { [ -n "$seed_ver" ] && [ "$seed_ver" != "$live_ver" ]; }; then
+            cp -af "$seed_dir/xml/." "$MFC_DATA_DIR/xml/"
+            rm -rf "$MFC_DATA_DIR/cache/"* 2>/dev/null || true
         else
             cp -an "$seed_dir/xml/." "$MFC_DATA_DIR/xml/" 2>/dev/null || true
         fi

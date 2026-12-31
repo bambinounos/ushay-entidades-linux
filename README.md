@@ -1,11 +1,11 @@
-# USHAY / MFC - Entidades para Linux (`v1.16.0`)
+# USHAY / MFC - Entidades para Linux (`v1.17.0`)
 
 [![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-green.svg)](LICENSE)
-[![Plataforma: Linux x86_64](https://img.shields.io/badge/Plataforma-Linux%20x86__64-blue.svg)](#requisitos-en-linux)
-[![MFC SERCOP: v1.16.0](https://img.shields.io/badge/SERCOP%20MFC-v1.16.0-orange.svg)](docs/ARQUITECTURA_Y_FORMATO_USHAY.md)
+[![Plataforma: Linux x86_64 | ARM64](https://img.shields.io/badge/Plataforma-Linux%20x86__64%20%7C%20ARM64-blue.svg)](#requisitos-en-linux)
+[![MFC SERCOP: v1.17.0](https://img.shields.io/badge/SERCOP%20MFC-v1.17.0-orange.svg)](docs/ARQUITECTURA_Y_FORMATO_USHAY.md)
 [![Compatibilidad SOCE: 100%](https://img.shields.io/badge/Compatibilidad%20SOCE-100%25-brightgreen.svg)](docs/ARQUITECTURA_Y_FORMATO_USHAY.md)
 
-Ejecución **100% nativa en Linux (sin Wine ni máquinas virtuales)** del **Módulo Facilitador de la Contratación Pública — Entidades Contratantes (`MFC v1.16.0`)** del SERCOP (Ecuador), con compatibilidad binaria y criptográfica al **100%** para generar e importar archivos `.ushay`, `pac.zip`, sincronizar el PAC en vivo desde el **Portal SOCE (`compraspublicas.gob.ec`)** y emitir reportes PDF oficiales listos para firmar con **FirmaEC**.
+Ejecución **100% nativa en Linux `x86_64` y `ARM64 / aarch64` (sin Wine ni máquinas virtuales)** del **Módulo Facilitador de la Contratación Pública — Entidades Contratantes (`MFC v1.17.0`)** del SERCOP (Ecuador), con compatibilidad binaria y criptográfica al **100%** para generar e importar archivos `.ushay`, `pac.zip`, sincronizar el PAC en vivo desde el **Portal SOCE (`compraspublicas.gob.ec`)** y emitir reportes PDF oficiales listos para firmar con **FirmaEC**.
 
 ![Pantalla de Inicio MFC - Entidades corriendo nativamente en Linux](docs/images/mfc-inicio-linux.png)
 
@@ -47,7 +47,7 @@ Ejecución **100% nativa en Linux (sin Wine ni máquinas virtuales)** del **Mód
      sudo pacman -S --needed python 7zip curl bubblewrap dpkg sqlite
      ```
 2. **Instalador oficial del SERCOP:**
-   Descargue **`setup_mfc_1.16.0_win8_11.zip`** desde la página oficial del [Módulo Facilitador de la Contratación Pública del SERCOP](https://portal.compraspublicas.gob.ec/sercop/modulo-facilitador-de-compra-publica/) y colóquelo en la carpeta de este proyecto o en `~/Descargas`.
+   Descargue **`setup_mfc_1.17.0_win8_11.zip`** desde la página oficial del [Módulo Facilitador de la Contratación Pública del SERCOP](https://portal.compraspublicas.gob.ec/sercop/modulo-facilitador-de-compra-publica/) y colóquelo en la carpeta de este proyecto o en `~/Descargas`.
 
 ---
 
